@@ -90,6 +90,8 @@ class RoomRepository(
     private val legacySections: Map<String, SectionDef> = emptyMap(),
     /** Shared checklist data, for [ChecklistEngine.addNotesGroups] (data v1.14 Planned Maintenance) on stored inspections. */
     private val config: ChecklistConfig? = null,
+    /** Frozen v1.27.1 lists of the sections changed by v1.28.0 ([ChecklistLoader.loadNov30Legacy], client Nov 30). */
+    private val nov30Sections: Map<String, SectionDef> = emptyMap(),
 ) : VimsRepository {
     override val root: File = File(filesDir, "vims").apply { mkdirs() }
     private val json = ChecklistLoader.json
@@ -162,6 +164,8 @@ class RoomRepository(
         val findings = dao.findingsFor(user.id).groupBy { it.inspectionId }
         val migrated = linkedMapOf<String, Inspection>()
         val migratedDefs = linkedMapOf<String, Map<String, SectionDef>>()
+        val migratedAnswers = linkedMapOf<String, Map<String, SectionAnswers>>()
+        val repairedFindings = linkedMapOf<String, List<Finding>>()
         // Sections the company admin edited (Manage checklist), added, or edited and later restored (client Oct 28) never get
         // data-added items merged in (admin edits apply to new inspections only; started inspections keep their checklist).
         val storedEdits = dec(ChecklistEdits.serializer(), co.editsJson, ChecklistEdits())
@@ -181,14 +185,27 @@ class RoomRepository(
             if (config != null && notesEngine != null) ChecklistEngine.addNotesGroups(insp, stored, config, notesEngine::def)?.let { (i, d) ->
                 insp = i; stored = d; migrated[i.id] = i; migratedDefs[i.id] = d
             }
+            var saved = answers[e.id].orEmpty().associate { it.section to dec(SectionAnswers.serializer(), it.json, SectionAnswers()) }
+            // Client Nov 30 (data v1.28.0): a not-yet-reported inspection whose saved checklist is an unedited 0.40.x one gets the
+            // client's renamed / retyped / removed questions, and its old answers carried over (`_nov30About`). Written back once
+            // (defs + the changed sections' answers; old answer keys are kept), so it stays after the report is generated.
+            // Reported inspections keep the checklist their report was made from.
+            if (insp.status != InspStatus.DONE) ChecklistEngine.nov30Upgrade(stored, currentSections, nov30Sections, noMerge)?.let { d ->
+                val moved = ChecklistEngine.nov30Answers(stored, d, saved)
+                saved = saved + moved
+                stored = d; migratedDefs[insp.id] = d
+                if (moved.isNotEmpty()) migratedAnswers[insp.id] = moved
+            }
             val defs = ChecklistEngine.upgradePickers(stored, currentSections, noMerge, legacySections)
             InspectionBundle(
                 inspection = insp,
                 // Data v1.9.1: answers of a split item (Meth "Test date and time") move to its new items, in memory; they are
                 // written with the section's next edit.
-                answers = ChecklistEngine.upgradeAnswers(defs, answers[e.id].orEmpty().associate { it.section to dec(SectionAnswers.serializer(), it.json, SectionAnswers()) }),
+                answers = ChecklistEngine.upgradeAnswers(defs, saved),
                 photos = photos[e.id].orEmpty().mapNotNull { p -> try { json.decodeFromString(Photo.serializer(), p.json) } catch (_: Exception) { null } },
-                findings = findings[e.id].orEmpty().mapNotNull { f -> try { json.decodeFromString(Finding.serializer(), f.json) } catch (_: Exception) { null } },
+                findings = findings[e.id].orEmpty().mapNotNull { f -> try { json.decodeFromString(Finding.serializer(), f.json) } catch (_: Exception) { null } }
+                    // Client Nov 30: a photo flagged again under 0.40.x kept its old finding too; only its newest stays (written back).
+                    .let { l -> Findings.withoutSuperseded(l)?.also { fixed -> repairedFindings[insp.id] = fixed } ?: l },
                 defs = defs,
             )
         }.associateBy { it.id }
@@ -200,7 +217,10 @@ class RoomRepository(
         }
         migrated.values.forEach { i -> dao.updateInspectionJson(i.id, user.id, enc(Inspection.serializer(), i), System.currentTimeMillis()) }
         migratedDefs.forEach { (id, d) -> dao.updateDefs(id, user.id, enc(defsSer, d)) }
-        if (migratedDefs.isNotEmpty()) android.util.Log.i("VIMS-Checklist", "Planned Maintenance added to ${migratedDefs.size} inspection(s)")
+        repairedFindings.forEach { (id, l) -> dao.replaceFindings(id, user.id, l.mapIndexed { i, x -> FindingEntity(x.id, id, user.id, i, enc(Finding.serializer(), x)) }) }
+        if (repairedFindings.isNotEmpty()) android.util.Log.i("VIMS-Findings", "Superseded photo findings removed in ${repairedFindings.size} inspection(s)")
+        migratedAnswers.forEach { (id, m) -> dao.upsertAnswers(m.map { (sec, a) -> AnswerEntity(id, sec, user.id, enc(SectionAnswers.serializer(), a)) }) }
+        if (migratedDefs.isNotEmpty()) android.util.Log.i("VIMS-Checklist", "Checklist updated for ${migratedDefs.size} inspection(s) (Planned Maintenance / Nov 30), answers carried in ${migratedAnswers.size}")
         _inspections.value = bundles
         _userPhoto.value = user.photoFile
         val members = dao.usersInCompany(co.id)

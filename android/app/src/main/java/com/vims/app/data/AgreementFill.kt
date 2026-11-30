@@ -152,7 +152,8 @@ object AgreementFill {
             license = sel.license,
             licenseState = sel.licenseState,
             dateTime = listOf(date, time).filter { it.isNotBlank() }.joinToString(" "),
-            walkThrough = sel.walkThrough.takeIf { it.isNotBlank() }?.let { com.vims.app.util.Fmt.time(it) }.orEmpty(),
+            // Client Nov 30: the walk-through date goes beside the time when it isn't the inspection date.
+            walkThrough = sel.walkThroughText,
             address = sel.fullAddress,
             street = sel.street,
             units = units,

@@ -1,13 +1,15 @@
 package com.vims.app.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Nov 24 (shared v1.27.1): the Play subscription's yearly base plan ID is "annual" (as set up in Play Console). */
 class Nov24AnnualBasePlanTest {
     private val config = TestData.config
 
-    @Test fun data_version() = assertEquals("1.27.1", config.version)
+    // Shared v1.27.1 or later (Nov30RefinementsTest pins the current version).
+    @Test fun data_version() = assertTrue(config.version, config.version.split(".").map { it.toInt() }.let { (a, b, c) -> a > 1 || (a == 1 && (b > 27 || (b == 27 && c >= 1))) })
 
     @Test fun playIds_matchPlayConsole() {
         val a = config.subscription.store.android

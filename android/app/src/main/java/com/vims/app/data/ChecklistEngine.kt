@@ -174,13 +174,17 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 val cur = if (old == null) live else live.copy(
                     items = old.items.takeIf { it.isNotEmpty() && hasReplacedItems(d.items, live.items) } ?: live.items,
                     itemsHigh = old.itemsHigh?.takeIf { d.itemsHigh != null && live.itemsHigh != null && hasReplacedItems(d.itemsHigh, live.itemsHigh) } ?: live.itemsHigh)
-                val now = (cur.items + cur.itemsHigh.orEmpty()).filter { it.q != null }.groupBy { it.q!! }.mapValues { it.value.first() }
+                fun byQ(l: List<ItemDef>) = l.filter { it.q != null }.groupBy { it.q!! }.mapValues { it.value.first() }
+                val now = byQ(cur.items + cur.itemsHigh.orEmpty())
+                // Client Nov 30 (data v1.28.0): a High Detail line matches the High Detail copy first — Radon's "Measured level"
+                // is 2 decimals at High Detail and 1 at Standard, and a High Detail snapshot must take the High Detail limit.
+                val nowHigh = byQ(cur.itemsHigh.orEmpty() + cur.items)
                 // Data v1.12 (client Oct 29): renamed items (`renamedFrom`) take their new label, items gain the
                 // `optionsFromCount` / `defaultFromRoomNumber` flags, and single / multi items whose options only grew
                 // (Exterior Walls "Water Pressure rating" + High) get the new options — not in company-edited sections.
                 val opts = name !in noMerge
                 var u = d.copy(items = upItems(carry(d.items, cur.items + cur.itemsHigh.orEmpty(), opts), now),
-                    itemsHigh = d.itemsHigh?.let { upItems(carry(it, cur.items + cur.itemsHigh.orEmpty(), opts), now) })
+                    itemsHigh = d.itemsHigh?.let { upItems(carry(it, cur.itemsHigh.orEmpty() + cur.items, opts), nowHigh) })
                 // Client Oct 25 (shower pan items): questions ADDED to a section since the snapshot was taken join it, in data
                 // order, answers untouched. Only for purely additive changes (every saved line is still in the current data) of
                 // sections the company admin hasn't edited ([noMerge]); restructured sections (e.g. Termite / Wind Mitigation
@@ -231,6 +235,127 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 secs.forEach { n -> if (n !in out) def(n)?.let { out = out + (n to it) } }
             }
             return if (groups === insp.groups) null else insp.copy(groups = groups) to out
+        }
+
+        /**
+         * Client Nov 30 (shared v1.28.0, `_nov30About`): questions renamed, retyped (single → multi), moved under a renamed header
+         * ("Leak Detection" → "Leak Detection System") or removed (the per-page "Overall condition" item, Bedroom "Du-plex", Walk Ways
+         * "Sections Missing" / "Any Displacement"). [mergeAdded] keeps such a restructured list as saved, so a not-yet-reported
+         * inspection started on 0.40.x would never get the client's changes. Here each tier of a saved section's list is rebuilt
+         * in the v1.28.0 order when every saved line (header|question + type) is a line of the frozen v1.27.1 list ([legacy],
+         * `assets/legacy/checklists-v1.27.1-nov30.json`) or of the current one, and at least one isn't current any more — an
+         * unedited 0.40.x checklist — so the tier becomes the v1.28.0 list: new and retyped lines and the options the client
+         * dropped (Doorbell 'Functional', Driveway 'Sections missing', Du-plex, Romex) follow the data, lines the data removed are
+         * left out (their stored answers stay in the answers JSON, just no longer shown or printed). A stored answer that is no
+         * longer an option still shows as a selected chip ([choiceOptions]) and prints, so nothing answered is hidden. Anything
+         * else — company-edited sections ([noMerge]), older restructured lists, the pre-v1.13 receptacle lists, state forms,
+         * notes — is left exactly as saved. Answers follow with [nov30Answers].
+         * Returns null when nothing changes.
+         */
+        fun nov30Upgrade(defs: Map<String, SectionDef>, current: List<SectionDef>, legacy: Map<String, SectionDef>,
+                         noMerge: Set<String> = emptySet()): Map<String, SectionDef>? {
+            if (defs.isEmpty() || legacy.isEmpty()) return null
+            val byName = current.associateBy { it.name }
+            var changed = false
+            val out = defs.mapValues { (name, d) ->
+                if (name in noMerge || d.form != null || d.notes) return@mapValues d
+                val live = byName[name] ?: return@mapValues d
+                val old = legacy[name] ?: return@mapValues d
+                val u = d.copy(items = nov30List(d.items, live.items, old.items),
+                    itemsHigh = d.itemsHigh?.let { h -> live.itemsHigh?.let { nov30List(h, it, old.itemsHigh ?: old.items) } ?: h })
+                if (u != d) changed = true
+                u
+            }
+            return if (changed) out else null
+        }
+
+        /** One tier of [nov30Upgrade]: [current] when [saved] is an unedited [old] (v1.27.1) list the data restructured, else [saved]. */
+        fun nov30List(saved: List<ItemDef>, current: List<ItemDef>, old: List<ItemDef>): List<ItemDef> {
+            if (saved.isEmpty() || current.isEmpty() || old.isEmpty()) return saved
+            fun sigs(l: List<ItemDef>) = lineKeys(l).zip(l) { k, i -> if (i.isHeader) k else "$k@${i.type}" }
+            val s = sigs(saved); val c = sigs(current)
+            val allowed = sigs(old).toSet() + c
+            if (s.any { it !in allowed }) return saved
+            if (s.all { it in c }) return saved // nothing removed, retyped or moved: an additive change is [mergeAdded]'s job
+            return current
+        }
+
+        /**
+         * Client Nov 30 carry-over (`_nov30About`) for the sections [nov30Upgrade] rebuilt, [before] = the saved definitions,
+         * [after] = the rebuilt ones. Matched within each tier, never overwriting an answer the new line already has; old keys stay:
+         *  - an item with `replaces` (not a countChoice): the old item's answers that are options of the new item carry over
+         *    (old single 'Sub Floor' "Hollow" → 'Sub floor' ["Hollow"]); an old answer that is the label of a Yes / No line under the
+         *    new item's header sets that line to "Yes" ('Sub Floor' "Possible multiple layers" → 'Possible multiple layers' = Yes);
+         *    anything else is not carried (Driveway 'Cracked / Buckling' Yes / No has no 'Condition' equivalent);
+         *  - a choice item whose type changed (Walk Ways 'Condition', Kitchen 'Sub floor': single → multi) keeps only the answers
+         *    still offered (an old single answer becomes a one-item list), with the same Yes-line rule for the rest;
+         *  - a line that only moved (same question and type, its header renamed: "Leak Detection" → "Leak Detection System")
+         *    takes the old line's answers as they were.
+         * Returns only the sections whose answers changed.
+         */
+        fun nov30Answers(before: Map<String, SectionDef>, after: Map<String, SectionDef>, answers: Map<String, SectionAnswers>): Map<String, SectionAnswers> {
+            val out = mutableMapOf<String, SectionAnswers>()
+            answers.forEach { (section, a) ->
+                val b = savedDef(before, section) ?: return@forEach
+                val n = savedDef(after, section) ?: return@forEach
+                if (b == n) return@forEach
+                var r = a
+                listOf(b.items to n.items, (b.itemsHigh ?: b.items) to (n.itemsHigh ?: n.items)).distinct().forEach { (bt, nt) ->
+                    if (bt != nt) r = nov30Carry(keyed(bt), keyed(nt), r)
+                }
+                if (r != a) out[section] = r
+            }
+            return out
+        }
+
+        private fun nov30Carry(bk: List<Pair<String?, ItemDef>>, nk: List<Pair<String?, ItemDef>>, a: SectionAnswers): SectionAnswers {
+            var r = a
+            val was = bk.mapNotNull { (k, i) -> k?.let { it to i } }.toMap()
+            val nKeys = nk.mapNotNull { it.first }.toSet()
+            val gone = bk.mapNotNull { (k, i) -> k?.takeIf { it !in nKeys }?.let { it to i } }
+            fun answered(k: String) = !r.values[k].isNullOrEmpty() || !r.inputs[k].isNullOrBlank()
+            // An answer that is the label of a Yes / No line under the same header sets that line to Yes (unless it has an answer).
+            fun yesLine(key: String, v: String): Boolean {
+                val h = key.substringBefore('|')
+                val (sk, _) = nk.firstOrNull { (k, i) -> k != null && k.substringBefore('|') == h && i.type == "single" && i.q.equals(v.trim(), ignoreCase = true) &&
+                    i.options.orEmpty().any { o -> o.equals("Yes", ignoreCase = true) } } ?: return false
+                if (!r.values[sk!!].isNullOrEmpty()) return true
+                val yes = nk.first { it.first == sk }.second.options!!.first { o -> o.equals("Yes", ignoreCase = true) }
+                r = r.copy(values = r.values + (sk to listOf(yes)))
+                return true
+            }
+            fun carried(item: ItemDef, key: String, old: List<String>): List<String> {
+                val opts = item.options.orEmpty()
+                val keep = old.filter { it in opts }.distinct()
+                old.filter { it !in opts }.forEach { yesLine(key, it) }
+                return if (item.type == "single") keep.take(1) else keep
+            }
+            nk.forEach { (key, item) ->
+                if (key == null) return@forEach
+                val prev = was[key]
+                when {
+                    // Retyped choice under the same key: only answers still offered stay.
+                    prev != null && prev.type != item.type && prev.isChoice && item.isChoice -> {
+                        val v = r.values[key] ?: return@forEach
+                        val kept = carried(item, key, v)
+                        if (kept != v) r = r.copy(values = r.values + (key to kept))
+                    }
+                    prev != null || answered(key) || key in r.values -> Unit
+                    item.isChoice && !item.replaces.isNullOrEmpty() -> {
+                        val old = gone.filter { (_, i) -> i.q in item.replaces }.flatMap { (k, _) -> r.values[k].orEmpty() }
+                        if (old.isEmpty()) return@forEach
+                        val kept = carried(item, key, old)
+                        if (kept.isNotEmpty()) r = r.copy(values = r.values + (key to kept))
+                    }
+                    else -> {
+                        // Moved (header renamed): exactly one removed line with the same question and type.
+                        val (ok, _) = gone.filter { (_, i) -> i.q == item.q && i.type == item.type }.singleOrNull() ?: return@forEach
+                        r.values[ok]?.let { v -> r = r.copy(values = r.values + (key to v)) }
+                        r.inputs[ok]?.let { v -> r = r.copy(inputs = r.inputs + (key to v)) }
+                    }
+                }
+            }
+            return r
         }
 
         /** Identity of each line for [mergeAdded]: "H:header" / "Q:header|question" (+ "#n" when a question repeats under a header). */
@@ -384,8 +509,11 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
          * inspection has no such count. A saved answer outside 1..n (the count was lowered later) stays listed so it still shows.
          */
         fun choiceOptions(item: ItemDef, counts: Map<String, Int>, saved: List<String> = emptyList()): List<String> {
-            val key = item.optionsFromCount ?: return item.options.orEmpty()
-            val n = counts[key] ?: return item.options.orEmpty()
+            // Client Nov 30: an answer stored before the data dropped its option (Doorbell "Functional") stays listed and selected,
+            // so it is never answered-but-invisible; deselecting it removes the chip.
+            fun withSaved(o: List<String>) = o + saved.filter { it.isNotBlank() && it !in o }.distinct()
+            val key = item.optionsFromCount ?: return withSaved(item.options.orEmpty())
+            val n = counts[key] ?: return withSaved(item.options.orEmpty())
             val opts = (1..maxOf(1, n)).map { "$it" }
             return opts + saved.filter { it.isNotBlank() && it !in opts }
         }
@@ -409,7 +537,11 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 listOf(when {
                     i.type == "text" && (c.type == "date" || c.type == "time") -> i.copy(type = c.type, placeholder = null)
                     i.type == "text" && c.type == "num" -> i.copy(type = "num", placeholder = c.placeholder, integer = c.integer, decimals = c.decimals)
-                    i.type == "num" && c.type == "num" && (i.integer != c.integer || i.decimals != c.decimals) -> i.copy(integer = c.integer, decimals = c.decimals)
+                    // The placeholder follows the new limit too (Radon High Detail "e.g. 2.7" → "e.g. 2.75", client Nov 30).
+                    i.type == "num" && c.type == "num" && (i.integer != c.integer || i.decimals != c.decimals) ->
+                        i.copy(integer = c.integer, decimals = c.decimals, placeholder = c.placeholder ?: i.placeholder)
+                    // Client Nov 30 (data v1.28.0): Indoor Air Quality levels take 3 decimals (airReading `decimals`).
+                    i.isAirReading && c.isAirReading && i.decimals != c.decimals -> i.copy(decimals = c.decimals)
                     else -> i
                 })
             }

@@ -79,7 +79,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class SectionR(val inspId: String, val name: String)
 @Serializable data class PhotosR(val inspId: String, val name: String)
 @Serializable data class CameraR(val inspId: String, val name: String, val cat: String)
-@Serializable data class MarkupR(val inspId: String, val photoId: String, val finding: Boolean = false)
+/** [camera] (client Nov 30): opened right after a capture; saving goes back to the camera for the next photo. */
+@Serializable data class MarkupR(val inspId: String, val photoId: String, val finding: Boolean = false, val camera: Boolean = false)
 @Serializable data class SummaryR(val inspId: String)
 @Serializable data class ReportR(val inspId: String)
 @Serializable data class GeneratedR(val inspId: String)
@@ -142,7 +143,7 @@ fun VimsRoot(vm: AppViewModel, debug: DebugLaunch?) {
             composable<SectionR> { val r = it.toRoute<SectionR>(); SectionScreen(vm, nav, r.inspId, r.name) }
             composable<PhotosR> { val r = it.toRoute<PhotosR>(); PhotosScreen(vm, nav, r.inspId, r.name) }
             composable<CameraR> { val r = it.toRoute<CameraR>(); CameraScreen(vm, nav, r.inspId, r.name, r.cat) }
-            composable<MarkupR> { val r = it.toRoute<MarkupR>(); MarkupScreen(vm, nav, r.inspId, r.photoId, r.finding) }
+            composable<MarkupR> { val r = it.toRoute<MarkupR>(); MarkupScreen(vm, nav, r.inspId, r.photoId, r.finding, r.camera) }
             composable<SummaryR> { SummaryScreen(vm, nav, it.toRoute<SummaryR>().inspId) }
             composable<ReportR> { ReportScreen(vm, nav, it.toRoute<ReportR>().inspId) }
             composable<GeneratedR> { GeneratedScreen(vm, nav, it.toRoute<GeneratedR>().inspId) }

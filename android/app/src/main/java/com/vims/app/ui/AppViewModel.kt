@@ -21,6 +21,7 @@ import com.vims.app.data.CompanyProfile
 import com.vims.app.data.CoverChoice
 import com.vims.app.data.CustomSection
 import com.vims.app.data.Finding
+import com.vims.app.data.Findings
 import com.vims.app.data.InspStatus
 import com.vims.app.data.Inspection
 import com.vims.app.data.InspectionBundle
@@ -573,12 +574,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val c = custom.trim().let { if (item == null) it else if (it.isEmpty()) item else "$item: $it" }
         val q = quick.trim()
         val text = listOf(c, q).filter { it.isNotEmpty() }.joinToString(" — ").ifEmpty { "Finding noted" }
-        repo.updateFindings(id) { it + Finding(UUID.randomUUID().toString(), cat, text, section, photoId, item = item, custom = c, quick = q) }
+        // Client Nov 30: flagging a photo (or a checklist item's Concern) that already has a finding UPDATES that finding — its
+        // category and comments — instead of adding a second one, so a finding moved from Category 2 to 1 leaves Category 2 on
+        // the Summary and in the report (also one generated again after the report was finished). Its place and time stay.
+        val existing = bundle(id)?.let { b -> Findings.existing(b.findings, section, photoId, item) }
+        repo.updateFindings(id) { l ->
+            if (existing == null) l + Finding(UUID.randomUUID().toString(), cat, text, section, photoId, item = item, custom = c, quick = q)
+            else Findings.replace(l, existing.id, cat, text, c, q)
+        }
         if (photoId != null) repo.updatePhotos(id) { l -> l.map { if (it.id == photoId) it.copy(flag = cat) else it } }
         touch(id)
-        toast("Finding added to summary")
+        toast(if (existing == null) "Finding added to summary" else "Finding updated · Category $cat")
         requestAutoSync()
     }
+
+    /** The finding a photo (or a section's checklist item) already has, for the Flag-a-finding sheet to show and update. */
+    fun existingFinding(id: String, section: String, photoId: String?, item: String? = null): Finding? =
+        bundle(id)?.let { Findings.existing(it.findings, section, photoId, item) }
 
     fun deleteFinding(id: String, findingId: String) {
         repo.updateFindings(id) { l -> l.filterNot { it.id == findingId } }

@@ -340,6 +340,21 @@ data class WizardSelections(
     /** Inspector's license state code (step 1); never taken from the inspection [state]. */
     val licenseState: String get() = field(F_LICENSE_STATE).uppercase()
     val walkThrough: String get() = field(F_WALK_THROUGH)
+    /** Client Nov 30 (data v1.28.0): optional "Date of walk through" (ISO date); blank = the inspection [date]. */
+    val walkThroughDate: String get() = field(F_WALK_DATE)
+    /** The walk-through date only when it is set and differs from the inspection date (tandem inspections walk through later). */
+    val walkThroughOtherDate: java.time.LocalDate? get() {
+        val w = com.vims.app.util.Fmt.parseDate(walkThroughDate.trim()) ?: return null
+        return w.takeIf { it != com.vims.app.util.Fmt.parseDate(date.trim()) }
+    }
+    /**
+     * Time of walk through as the agreement prints it: "2:00 PM"; with the walk-through date beside it when that differs from the
+     * inspection date ("Dec 2, 2026 2:00 PM", or "Dec 2, 2026" without a time); "" when neither says anything new.
+     */
+    val walkThroughText: String get() = listOfNotNull(
+        walkThroughOtherDate?.let { com.vims.app.util.Fmt.date(it) },
+        walkThrough.trim().takeIf { it.isNotEmpty() }?.let { com.vims.app.util.Fmt.time(it) },
+    ).joinToString(" ")
 
     /**
      * What Utility & systems shows as selected. Before shared v1.19.0 Chimney was an exterior area, so a saved inspection keeps
@@ -394,6 +409,8 @@ data class WizardSelections(
         const val F_LICENSE = "Inspector License #"
         const val F_LICENSE_STATE = "License state"
         const val F_WALK_THROUGH = "Time of walk through"
+        /** Client Nov 30 (`wizard.step1`, before Time of walk through): optional, blank = the inspection date. */
+        const val F_WALK_DATE = "Date of walk through"
 
         val ZIP = Regex("^\\d{5}(-\\d{4})?$")
 
@@ -622,6 +639,34 @@ data class Finding(
      */
     val body: String get() = if (custom == null && quick == null) text
         else listOfNotNull(custom?.trim()?.takeIf { it.isNotEmpty() }, quick?.trim()?.takeIf { it.isNotEmpty() }).joinToString(" — ").ifEmpty { text }
+}
+
+/**
+ * Client Nov 30 (Summary bug): one finding per flagged photo and per checklist item's Concern, so changing its category moves it
+ * on the Summary and in the report instead of leaving the old category listed.
+ */
+object Findings {
+    /** The newest finding raised from [photoId] (or, without a photo, from [item] in [section]); null when there is none. */
+    fun existing(list: List<Finding>, section: String, photoId: String?, item: String?): Finding? = when {
+        photoId != null -> list.lastOrNull { it.photoId == photoId }
+        item != null -> list.lastOrNull { it.photoId == null && it.section == section && it.item == item }
+        else -> null
+    }
+
+    /** [list] with finding [id] changed to [cat] and the new comments; its id, place, section, photo, item and time stay. */
+    fun replace(list: List<Finding>, id: String, cat: Int, text: String, custom: String, quick: String): List<Finding> =
+        list.map { if (it.id == id) it.copy(cat = cat, text = text, custom = custom, quick = quick) else it }
+
+    /**
+     * Inspections saved by 0.40.x: a photo flagged again got a second finding while the photo took the new category, so the old
+     * category stayed on the Summary. Only the photo's newest finding is current; older ones raised from the same photo are
+     * dropped (the photo shows one category). Returns null when nothing changes. Checklist-item findings are left as they are.
+     */
+    fun withoutSuperseded(list: List<Finding>): List<Finding>? {
+        val newest = list.filter { it.photoId != null }.groupBy { it.photoId }.mapValues { it.value.last().id }
+        val out = list.filter { it.photoId == null || newest[it.photoId] == it.id }
+        return if (out.size == list.size) null else out
+    }
 }
 
 /** Everything stored for one inspection. `defs` is the checklist snapshot taken when the checklist was built. */

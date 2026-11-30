@@ -171,12 +171,18 @@ fun SectionScreen(vm: AppViewModel, nav: NavHostController, inspId: String, name
             // Cancel only closes it (the option stays selected); Add saves a finding for this section whose custom comment is
             // "<item>: <description>" (or "<item>") and whose quick comment is the one picked, if any.
             val item = concernItem
+            // Client Nov 30: an item that already has a Concern finding updates it (category and note shown), never adds a second one.
+            val existing = item?.let { q -> b.findings.lastOrNull { it.photoId == null && it.section == name && it.item == q } }
             FindingSheet(
-                visible = item != null, vm = vm, initialText = "",
+                visible = item != null, vm = vm,
+                initialText = existing?.let { f -> (f.custom ?: f.text).removePrefix(item.orEmpty()).removePrefix(":").trim() }.orEmpty(),
+                initialQuick = existing?.quick.orEmpty(),
                 title = "Concern: ${item.orEmpty()}",
-                subtitle = "Describe the concern for this item and pick a category. It's added to the summary and the report automatically.",
+                subtitle = if (existing == null) "Describe the concern for this item and pick a category. It's added to the summary and the report automatically."
+                    else "This item's finding is Category ${existing.cat}. Pick its category and note; the summary and the report follow.",
                 onCancel = { concernItem = null },
                 onAdd = { cat, custom, quick -> if (item != null) vm.addFinding(inspId, cat, custom, quick, name, null, item = item); concernItem = null },
+                initialCat = existing?.cat ?: 2, addLabel = if (existing == null) "Add finding" else "Update finding",
             )
         },
     ) {
@@ -242,7 +248,7 @@ private fun ItemCard(key: String, it: ItemDef, a: SectionAnswers, detail: Boolea
                 // Selecting (not deselecting) Concern(s) asks for the concern; deselecting never deletes a finding.
                 if (v != null && v != a.values[key]?.firstOrNull() && isConcern(v)) onConcern(q)
             })
-            "multi" -> MultiChips(it.options.orEmpty(), a.values[key].orEmpty(), { o ->
+            "multi" -> MultiChips(ChecklistEngine.choiceOptions(it, counts, a.values[key].orEmpty()), a.values[key].orEmpty(), { o ->
                 val on = o !in a.values[key].orEmpty()
                 edit { s -> val cur = s.values[key].orEmpty(); s.copy(values = s.values + (key to if (o in cur) cur - o else cur + o)) }
                 if (on && isConcern(o)) onConcern(q)

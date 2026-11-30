@@ -276,7 +276,10 @@ fun CameraScreen(vm: AppViewModel, nav: NavHostController, inspId: String, name:
         camera?.cameraControl?.setZoomRatio(v)
     }
 
-    fun openMarkup(p: Photo) = nav.navigate(MarkupR(inspId, p.id)) { popUpTo<CameraR> { inclusive = true } }
+    // Client Nov 30: the camera stays under the markup screen, so saving the markup comes back here ready for the next photo.
+    fun openMarkup(p: Photo) = nav.navigate(MarkupR(inspId, p.id, camera = true))
+    // Done: back to the section's checklist (the photos stay filed under this section and category).
+    fun done() { if (!nav.popBackStack<SectionR>(inclusive = false)) nav.openSection(inspId, name) }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -333,6 +336,7 @@ fun CameraScreen(vm: AppViewModel, nav: NavHostController, inspId: String, name:
         ) {
             DarkBtn(VIcons.close, "Close") { nav.back() }
             Text("${sectionTitle(name)} — $cat", style = T.ui(14.sp, FontWeight.SemiBold, Color.White), modifier = Modifier.weight(1f))
+            DoneBtn("Done", "Back to the checklist", ::done)
         }
         // bottom controls: zoom chips (client Oct 29) above the library / shutter row
         if (granted && !cameraError) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -403,6 +407,19 @@ private fun ZoomChips(ratio: Float, min: Float, max: Float, onZoom: (Float) -> U
     }
 }
 
+/** Labeled pill on the dark camera / markup bars (client Nov 30: a clear way back to the checklist). */
+@Composable
+private fun DoneBtn(label: String, description: String, onClick: () -> Unit) {
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(Color.White).clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(VIcons.check, null, tint = V.ink, modifier = Modifier.size(16.dp))
+        Text(label, style = T.ui(14.sp, FontWeight.Bold, V.ink))
+    }
+}
+
 @Composable
 private fun DarkBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = .12f)).clickable(role = Role.Button, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
@@ -415,7 +432,7 @@ private fun DarkBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label
 private data class Mark(val color: Color, val points: List<Offset> = emptyList(), val stamp: String? = null)
 
 @Composable
-fun MarkupScreen(vm: AppViewModel, nav: NavHostController, inspId: String, photoId: String, openFinding: Boolean) {
+fun MarkupScreen(vm: AppViewModel, nav: NavHostController, inspId: String, photoId: String, openFinding: Boolean, fromCamera: Boolean = false) {
     val all by vm.inspections.collectAsState()
     val b = all[inspId]
     val photo = b?.photos?.firstOrNull { it.id == photoId }
@@ -564,18 +581,26 @@ fun MarkupScreen(vm: AppViewModel, nav: NavHostController, inspId: String, photo
                         ToolBtn(onClick = { stamp = if (stamp == s) null else s }, label = "Stamp $s", on = stamp == s) { Text(s, style = T.ui(16.sp, color = Color.White)) }
                     }
                 }
+                val toChecklist: () -> Unit = { if (!nav.popBackStack<SectionR>(inclusive = false)) nav.openSection(inspId, photo.section) }
                 BtnRow(Modifier.padding(top = 0.dp)) {
-                    VBtn("Save markup", { save { nav.back() } }, Modifier.weight(1f), BtnKind.Signal, VIcons.check)
-                    VBtn("Save & return", {
-                        save { if (!nav.popBackStack<SectionR>(inclusive = false)) nav.openSection(inspId, photo.section) }
-                    }, Modifier.weight(1f), icon = VIcons.checkNext)
+                    // Client Nov 30: right after a capture, saving goes back to the camera (under this screen) for the next photo;
+                    // "Save & done" saves and returns to the checklist. Opened from the photos grid, the buttons are as before.
+                    if (fromCamera) VBtn("Save & next", { save { nav.back() } }, Modifier.weight(1f), BtnKind.Signal, VIcons.camera)
+                    else VBtn("Save markup", { save { nav.back() } }, Modifier.weight(1f), BtnKind.Signal, VIcons.check)
+                    VBtn(if (fromCamera) "Save & done" else "Save & return", { save(toChecklist) }, Modifier.weight(1f), icon = VIcons.checkNext)
                 }
             }
         }
+        // Client Nov 30: a photo that already has a finding updates it (its category shown), never adds a second one.
+        val existing = b.findings.lastOrNull { it.photoId == photo.id }
         FindingSheet(
-            visible = sheet, vm = vm, initialText = custom, initialQuick = quick,
+            visible = sheet, vm = vm, initialText = existing?.custom ?: custom, initialQuick = existing?.quick ?: quick,
             onCancel = { sheet = false },
             onAdd = { cat, c, q -> vm.addFinding(inspId, cat, c, q, photo.section, photo.id); sheet = false },
+            title = if (existing == null) "Flag a finding" else "Update finding",
+            subtitle = if (existing == null) "Pick a category and add a note. It's added to the summary and the report automatically."
+                else "This photo's finding is Category ${existing.cat}. Pick its category and note; the summary and the report follow.",
+            initialCat = existing?.cat ?: 2, addLabel = if (existing == null) "Add finding" else "Update finding",
         )
     }
 }
@@ -640,13 +665,16 @@ fun FindingSheet(
     title: String = "Flag a finding",
     subtitle: String = "Pick a category and add a note. It's added to the summary and the report automatically.",
     initialQuick: String = "",
+    /** Client Nov 30: the category of the finding being updated (a photo or item that already has one); 2 for a new finding. */
+    initialCat: Int = 2,
+    addLabel: String = "Add finding",
 ) {
     Box(Modifier.fillMaxSize()) {
         AnimatedVisibility(visible, enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().background(Color(0x990A0F16)).clickable(remember { MutableInteractionSource() }, null, onClick = onCancel))
         }
         AnimatedVisibility(visible, modifier = Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it / 3 } + fadeIn(), exit = slideOutVertically { it / 3 } + fadeOut()) {
-            var cat by rememberSaveable { mutableIntStateOf(2) }
+            var cat by rememberSaveable(initialCat, title) { mutableIntStateOf(initialCat) }
             var text by rememberSaveable(initialText, title) { mutableStateOf(initialText) }
             var quick by rememberSaveable(initialQuick, title) { mutableStateOf(initialQuick) }
             var descErr by remember { mutableStateOf(false) }
@@ -678,7 +706,7 @@ fun FindingSheet(
                     error = if (descErr) "Describe the concern or pick a quick comment" else null)
                 BtnRow(Modifier.padding(top = 4.dp)) {
                     VBtn("Cancel", onCancel, Modifier.weight(1f), BtnKind.Ghost)
-                    VBtn("Add finding", { if (text.isBlank() && quick.isBlank()) descErr = true else onAdd(cat, text, quick) }, Modifier.weight(1f))
+                    VBtn(addLabel, { if (text.isBlank() && quick.isBlank()) descErr = true else onAdd(cat, text, quick) }, Modifier.weight(1f))
                 }
             }
         }

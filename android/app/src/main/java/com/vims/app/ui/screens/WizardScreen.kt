@@ -326,8 +326,12 @@ private fun FieldCell(vm: AppViewModel, f: WizardFieldDef, sel: WizardSelections
     Column(modifier.formField(form, f.label)) {
         FieldLabel(f.label, required = isWizardRequired(f.label))
         when (f.type) {
-            "date" -> PickerField(if (v.isBlank()) "" else Fmt.date(v), "Select date", VIcons.calendar, { pickDate(ctx, v, minDate, set) }, error = err)
-            "time" -> if (f.label == WizardSelections.F_WALK_THROUGH) {
+            "date" -> if (f.optional) {
+                // Client Nov 30 (Date of walk through): optional, blank = the inspection date; the picker opens on the inspection date.
+                PickerField(if (v.isBlank()) "" else Fmt.date(v), "Same as inspection", VIcons.calendar, { pickDate(ctx, v.ifBlank { sel.date }, onPick = set) }, error = err,
+                    onClear = { set("") }, clearLabel = "Clear ${f.label.lowercase()}")
+            } else PickerField(if (v.isBlank()) "" else Fmt.date(v), "Select date", VIcons.calendar, { pickDate(ctx, v, minDate, set) }, error = err)
+            "time" -> if (f.optional || f.label == WizardSelections.F_WALK_THROUGH) {
                 // Optional, empty by default; the picker opens on the inspection's Time, and nothing is stored until a time is picked.
                 PickerField(if (v.isBlank()) "" else Fmt.time(v), "Select time", VIcons.clock, { pickTime(ctx, v.ifBlank { sel.time }, set) }, error = err,
                     onClear = { set("") }, clearLabel = "Clear ${f.label.lowercase()}")

@@ -404,6 +404,8 @@ data class WizardFieldDef(
     val default: String? = null,
     /** Data v1.9.1: the field must be answered on Next (Type of inspection). */
     val required: Boolean = false,
+    /** `optional: true` (License state, Date / Time of walk through): may stay blank; date / time pickers get a clear (X) button. */
+    val optional: Boolean = false,
 )
 
 /**
@@ -593,9 +595,17 @@ object ChecklistLoader {
     const val ASSET_PATH = "data/vims-checklists.json"
     /** Frozen v1.12.0 lists of the sections v1.13.0 changed for the combined Receptacles item (see the file's `_about`). */
     const val LEGACY_RECEPTACLES_PATH = "legacy/checklists-v1.12.0-receptacles.json"
+    /** Frozen v1.27.1 lists of the sections v1.28.0 restructured (client Nov 30, see the file's `_about`). */
+    const val LEGACY_NOV30_PATH = "legacy/checklists-v1.27.1-nov30.json"
 
     @Serializable
-    private data class LegacyFile(val version: String = "", val sections: List<SectionDef> = emptyList())
+    internal data class LegacyFile(val version: String = "", val sections: List<SectionDef> = emptyList())
+
+    /** v1.27.1 definitions by section name, for [ChecklistEngine.nov30Upgrade]. Empty (nothing upgraded) if the asset can't be read. */
+    fun loadNov30Legacy(context: Context): Map<String, SectionDef> = try {
+        context.assets.open(LEGACY_NOV30_PATH).bufferedReader().use { json.decodeFromString(LegacyFile.serializer(), it.readText()) }
+            .sections.associateBy { it.name }
+    } catch (e: Exception) { android.util.Log.w("VIMS-Checklist", "v1.27.1 lists not loaded", e); emptyMap() }
 
     /**
      * v1.12.0 definitions by section name, for [ChecklistEngine.upgradePickers] on inspections started before the v1.13.0
