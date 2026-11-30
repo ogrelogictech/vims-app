@@ -26,7 +26,15 @@ class Nov30RefinementsTest {
     private fun upgrade(defs: Map<String, SectionDef>, noMerge: Set<String> = emptySet()) = ChecklistEngine.nov30Upgrade(defs, config.sections, legacy, noMerge)
     private fun sigs(items: List<ItemDef>) = ChecklistEngine.keyed(items).map { (k, i) -> (k ?: "H:${i.header}") + "@" + i.type }
 
-    @Test fun data_version() = assertEquals("1.28.0", config.version)
+    @Test fun data_version() = assertEquals("1.28.1", config.version)
+
+    /** v1.28.1: Radon 2 decimals and Indoor Air Quality 3 decimals at Standard depth too. */
+    @Test fun standardDepth_decimals() {
+        val radon = config.sections.first { it.name == "Radon" }.items.first { it.q?.startsWith("Measured level") == true }
+        assertEquals(2, radon.decimals)
+        val iaq = config.sections.first { it.name == "Indoor Air Quality" }.items.filter { it.type == "airReading" }
+        org.junit.Assert.assertTrue(iaq.isNotEmpty() && iaq.all { it.decimals == 3 })
+    }
 
     /* ---------------------------------------------------------------- data */
 

@@ -1,6 +1,6 @@
 {
  "_about": "VIMS shared checklist + configuration data. Single source of truth for the native iOS (SwiftUI) and Android (Kotlin/Compose) apps. Extracted from the client-approved prototype (index.html, approved Sep 15, 2026). Edit here, not in app code.",
- "version": "1.28.0",
+ "version": "1.28.1",
  "generated": "2026-11-04",
  "depths": [
   {
@@ -26350,8 +26350,8 @@
     {
      "q": "Measured level (pCi/L)",
      "type": "num",
-     "placeholder": "e.g. 2.7",
-     "decimals": 1
+     "placeholder": "e.g. 2.75",
+     "decimals": 2
     }
    ],
    "itemsHigh": [
@@ -27298,7 +27298,8 @@
       "6"
      ],
      "reference": "Formaldehyde 0.94 to 1.25 mg/m³",
-     "action": "Ventilation or deodorant absorption."
+     "action": "Ventilation or deodorant absorption.",
+     "decimals": 3
     },
     {
      "q": "TVOC – Total Volatile Organic Compounds",
@@ -27315,7 +27316,8 @@
       "6"
      ],
      "reference": "Total Volatile Organic Compounds such as carcinogenic particles from building materials. 0.3 to 0.5 mg",
-     "action": "Removal and ventilation or seal and bake."
+     "action": "Removal and ventilation or seal and bake.",
+     "decimals": 3
     },
     {
      "q": "PM2.5 – Fine Particulates",
@@ -27332,7 +27334,8 @@
       "6"
      ],
      "reference": "Fine Particulates. National Standard is 12 µg/m³",
-     "action": "Air filters & ventilation (seasonal)."
+     "action": "Air filters & ventilation (seasonal).",
+     "decimals": 3
     },
     {
      "q": "PM10 – Inhalable Coarse Particulates",
@@ -27349,7 +27352,8 @@
       "6"
      ],
      "reference": "Inhalable coarse Particulates. National Standard is 150 µg/m³",
-     "action": "Air filters & ventilation (seasonal)."
+     "action": "Air filters & ventilation (seasonal).",
+     "decimals": 3
     },
     {
      "q": "CO2 – Carbon Dioxide",
@@ -27366,7 +27370,8 @@
       "6"
      ],
      "reference": "Carbon Dioxide 250 - 400",
-     "action": "Ventilation and find, correct source."
+     "action": "Ventilation and find, correct source.",
+     "decimals": 3
     },
     {
      "q": "Ozone",
@@ -27383,7 +27388,8 @@
       "6"
      ],
      "reference": "Normal/Good 0-0.054 PPM",
-     "action": "Air filters & ventilation (seasonal)."
+     "action": "Air filters & ventilation (seasonal).",
+     "decimals": 3
     },
     {
      "q": "CO – Carbon Monoxide",
@@ -27400,7 +27406,8 @@
       "6"
      ],
      "reference": "Carbon Monoxide Normal/Good 0-5 PPM",
-     "action": "Above 30 ppm leave the house immediately."
+     "action": "Above 30 ppm leave the house immediately.",
+     "decimals": 3
     }
    ],
    "itemsHigh": [
@@ -33902,5 +33909,5 @@
   "_cancellationFeeAbout": "Client Nov 11: Company profile gains an optional 'Day-of cancellation fee (%)', a whole number from 0 to 100, set once by the company admin, same pattern as License state. It fills the blank in the agreement's 'Cancellation on day of inspection' paragraph ('...a fee totaling __________% of the amount of the inspection will be charged.'), giving '...a fee totaling 25% of...'. There is no per-inspection field. A company's own edited agreement without that wording is skipped silently, like every other fill line.",
   "_surchargeAbout": "Client Nov 13: the surcharge fills its own agreement line and is included in Total Amount Due. It is not part of Bundled Services. A company's edited agreement without the line is skipped silently."
  },
- "_nov30About": "Client Nov 30, 2026 (tandem High Detail inspection with another company), 27 refinements. Data: Cinder Block on Landscaping Wall / Retaining Wall and Exterior Walls Foundation type; Driveway type loses 'Sections missing'; Driveway 'Cracked / Buckling' (single Yes/No) becomes 'Condition' (multi: Like New, Some Age, Small Cracks, Large Cracks, Sections Missing, Displacement; replaces 'Cracked / Buckling', old Yes/No answers have no equivalent and are not carried); Walk Ways 'Condition' becomes multi with the same six options (an old single answer that is still an option carries over as a one-item list), its 'Sections Missing' and 'Any Displacement' items removed; the per-page 'Overall condition' ITEM removed from High Detail on every section except Outside Utilities and Cooling System (the section-level Overall condition stays everywhere); Roof remaining life + '16 to 20 Years', '21+ Years'; Doorbell loses 'Functional'; Outside Utilities + 'Service line' (multi) after Electric service, AMP + '125', + 'Rain water collection system' before the tank count; Garage + 'Manual operation' (multi) after Opener operational, Wiring type loses 'Romex'; Attic + 'Roof vents open' after Is there air flow; Bathroom Location loses Du-plex 1/2; Bedroom 'Du-plex' item removed; every room page with a sub floor uses the Laundry Room block (header 'Sub Floor', 'Sub floor' multi Hollow/Solid/Concrete/Ply Wood, 'Possible multiple layers' Yes/No; an old single 'Sub Floor' answer carries into 'Sub floor' as a one-item list, or into 'Possible multiple layers' = Yes when it was that option; Foundation / Crawl Space unchanged); Laundry Room + 'Sink' item above Faucet functional; Sewer outflow pipe + 'Not visible'; header 'Leak Detection' renamed 'Leak Detection System'; Radon measured level 2 decimals; Indoor Air Quality readings 3 decimals (airReading 'decimals'); wizard step 1 + optional 'Date of walk through' (date) before Time of walk through: blank = the inspection date. App-only (no data): after saving a photo the camera opens again for the next one; the Summary must follow a finding's current category (a finding moved from Category 2 to 1 must not stay listed under 2)."
+ "_nov30About": "Client Nov 30, 2026 (tandem High Detail inspection with another company), 27 refinements. Data: Cinder Block on Landscaping Wall / Retaining Wall and Exterior Walls Foundation type; Driveway type loses 'Sections missing'; Driveway 'Cracked / Buckling' (single Yes/No) becomes 'Condition' (multi: Like New, Some Age, Small Cracks, Large Cracks, Sections Missing, Displacement; replaces 'Cracked / Buckling', old Yes/No answers have no equivalent and are not carried); Walk Ways 'Condition' becomes multi with the same six options (an old single answer that is still an option carries over as a one-item list), its 'Sections Missing' and 'Any Displacement' items removed; the per-page 'Overall condition' ITEM removed from High Detail on every section except Outside Utilities and Cooling System (the section-level Overall condition stays everywhere); Roof remaining life + '16 to 20 Years', '21+ Years'; Doorbell loses 'Functional'; Outside Utilities + 'Service line' (multi) after Electric service, AMP + '125', + 'Rain water collection system' before the tank count; Garage + 'Manual operation' (multi) after Opener operational, Wiring type loses 'Romex'; Attic + 'Roof vents open' after Is there air flow; Bathroom Location loses Du-plex 1/2; Bedroom 'Du-plex' item removed; every room page with a sub floor uses the Laundry Room block (header 'Sub Floor', 'Sub floor' multi Hollow/Solid/Concrete/Ply Wood, 'Possible multiple layers' Yes/No; an old single 'Sub Floor' answer carries into 'Sub floor' as a one-item list, or into 'Possible multiple layers' = Yes when it was that option; Foundation / Crawl Space unchanged); Laundry Room + 'Sink' item above Faucet functional; Sewer outflow pipe + 'Not visible'; header 'Leak Detection' renamed 'Leak Detection System'; Radon measured level 2 decimals; Indoor Air Quality readings 3 decimals (airReading 'decimals'); wizard step 1 + optional 'Date of walk through' (date) before Time of walk through: blank = the inspection date. App-only (no data): after saving a photo the camera opens again for the next one; the Summary must follow a finding's current category (a finding moved from Category 2 to 1 must not stay listed under 2). v1.28.1: the same Radon (2 decimals) and Indoor Air Quality (3 decimals) limits at Standard depth too."
 }
