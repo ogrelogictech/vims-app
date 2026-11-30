@@ -308,6 +308,14 @@
   .viewer .vzreset{position:absolute;right:12px;bottom:12px;min-height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(11,15,21,.78);color:#fff;font:600 13px/1 var(--fb,inherit);cursor:pointer;display:none}
   .viewer .vzreset.on{display:block}
   .viewer .vzreset:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .viewer .camview{flex:1;margin:0 14px;border-radius:14px;background:radial-gradient(circle at 50% 42%,#2a3442,#0b0f15 72%);display:grid;place-items:center;color:#9aa8ba;font-size:13px;text-align:center;padding:16px}
+  .viewer .camview b{display:block;color:#fff;font-size:15px;margin-bottom:4px}
+  .viewer .cambar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px 26px}
+  .viewer .cambar .camdone{min-width:88px;min-height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font:600 14px/1 var(--fu,inherit);cursor:pointer}
+  .viewer .cambar .shutter{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.18);cursor:pointer;box-shadow:inset 0 0 0 4px #0b0f15}
+  .viewer .cambar .shutter:active{background:#fff}
+  .viewer .cambar .camdone:focus-visible,.viewer .cambar .shutter:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  .viewer .cambar .camspacer{min-width:88px}
   .vtools{background:#12181f;padding:12px 14px 18px;display:flex;flex-direction:column;gap:12px}
   .vtools .toolrow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
   .swatch{width:34px;height:34px;border-radius:9px;border:2px solid rgba(255,255,255,.25);cursor:pointer}
@@ -515,7 +523,7 @@
         <p style="font-size:12px;color:var(--ink-3);margin:-2px 2px 12px">Client &amp; agent emails are used to send the finished report.</p>
         <div class="stat2" style="gap:10px;margin-bottom:11px"><div class="field" style="margin:0"><label>Inspector License #</label><input class="txt" id="winsplic" placeholder="e.g. TREC 12345" oninput="setInspLicense(this.value)"></div><div class="field" style="margin:0"><label>License state</label><select class="txt" id="wlicstate" style="background-color:var(--paper);color:var(--ink)" onchange="setLicenseState(this.value)"></select></div></div>
         <div class="stat2" style="gap:10px;margin-bottom:11px"><div class="field" style="margin:0"><label>Date</label><input class="txt" id="wdate" type="date"></div><div class="field" style="margin:0"><label>Time</label><input class="txt" id="wtime" type="time"></div></div>
-        <div class="stat2" style="gap:10px"><div></div><div class="field" style="margin:0"><label>Time of walk through</label><input class="txt" id="wwalk" type="time" oninput="syncWalkClear()" onchange="syncWalkClear()"><button class="wclear" id="wwalkclear" type="button" style="display:none" onclick="clearWalkThrough()">Clear</button></div></div>
+        <div class="stat2" style="gap:10px"><div class="field" style="margin:0"><label for="wwalkdate">Date of walk through</label><input class="txt" id="wwalkdate" type="date" aria-describedby="wwalkdatehint"><span id="wwalkdatehint" style="display:block;font-size:11.5px;color:var(--ink-3);margin:5px 2px 0">Blank = inspection date</span></div><div class="field" style="margin:0"><label>Time of walk through</label><input class="txt" id="wwalk" type="time" oninput="syncWalkClear()" onchange="syncWalkClear()"><button class="wclear" id="wwalkclear" type="button" style="display:none" onclick="clearWalkThrough()">Clear</button></div></div>
         <p class="lbl">Type of loan</p><div class="chips" data-single><button class="chip">FHA</button><button class="chip">VA</button><button class="chip on">Conventional</button></div>
         <p class="lbl">Type of inspection</p><div class="chips" data-manual id="wtype"></div>
         <div id="wcomponent"></div>
@@ -861,7 +869,7 @@
       <div class="catpick"><button class="c1" onclick="pickCat(this,1)"><span class="cn">1</span><span class="cl">Safety</span></button><button class="c2 on" onclick="pickCat(this,2)"><span class="cn">2</span><span class="cl">Functional</span></button><button class="c3" onclick="pickCat(this,3)"><span class="cn">3</span><span class="cl">Items to monitor</span></button></div>
       <div class="field"><label>Quick comment</label><select class="txt" id="qcsel-find" onchange="if(this.value){document.getElementById('findtext').value=this.value;}"></select></div>
       <div class="field"><label>Description</label><textarea class="txt" id="findtext" placeholder="Describe the concern…">Rain water down spout is missing.</textarea></div>
-      <div class="btnrow" style="margin-top:4px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveFinding()">Add finding</button></div>
+      <div class="btnrow" style="margin-top:4px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn primary" id="findsave" onclick="saveFinding()">Add finding</button></div>
     </div>
   </div>
 
@@ -873,8 +881,15 @@
       <div class="toolrow"><input class="qcinput" id="qccustom" placeholder="Custom comment…"></div>
       <div class="toolrow"><span style="color:#9aa8ba;font-size:12px;font-family:var(--fm)">Draw</span><span class="swatch on" style="background:#e5483b" data-color="#e5483b" onclick="pickPen(this)"></span><span class="swatch" style="background:#f0c020" data-color="#f0c020" onclick="pickPen(this)"></span><span class="swatch" style="background:#3d8bf0" data-color="#3d8bf0" onclick="pickPen(this)"></span><button class="tbtn" onclick="undoDraw()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 5 5v1a5 5 0 0 1-5 5H9"/></svg></button><button class="tbtn" onclick="clearDraw()">Clear</button></div>
       <div class="toolrow"><span style="color:#9aa8ba;font-size:12px;font-family:var(--fm)">Stamp</span><button class="tbtn sym" onclick="setStamp('★')">★</button><button class="tbtn sym" onclick="setStamp('↑')">↑</button><button class="tbtn sym" onclick="setStamp('↓')">↓</button><button class="tbtn sym" onclick="setStamp('←')">←</button><button class="tbtn sym" onclick="setStamp('→')">→</button></div>
-      <div class="btnrow"><button class="btn signal" onclick="closeViewer();toast('Markup saved to photo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Save markup</button><button class="btn primary" onclick="closeViewer();go('s-section')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Save &amp; return</button></div>
+      <div class="btnrow"><button class="btn signal" onclick="savePhoto()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Save markup</button><button class="btn primary" onclick="closeViewer();go('s-section')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>Save &amp; return</button></div>
     </div>
+  </div>
+
+  <!-- Camera (client Nov 30): after a photo is saved the camera opens again for the next one; Done returns to the checklist -->
+  <div class="viewer" id="camera" role="dialog" aria-label="Camera">
+    <div class="vtop"><b id="camera-title">Camera</b></div>
+    <div class="camview"><div><b>Camera ready</b>Tap the shutter for the next photo, or Done to go back to the checklist.</div></div>
+    <div class="cambar"><button class="camdone" type="button" onclick="camDone()">Done</button><button class="shutter" type="button" aria-label="Take photo" onclick="camShoot()"></button><span class="camspacer"></span></div>
   </div>
 
   <div class="rev"><div class="rev-menu" id="revmenu"></div><button class="rev-btn" onclick="toggleRev()" title="Jump to screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></button></div>
@@ -1299,7 +1314,7 @@
       {q:'Test performed',t:'single',o:['Yes','No','Referred out']},
       {q:'Date of testing',t:'date'},
       {q:'Time of testing',t:'time'},
-      {q:'Measured level (pCi/L)',t:'text',ph:'e.g. 2.7'}
+      {q:'Measured level (pCi/L)',t:'num',ph:'e.g. 2.7',dec:1}
     ]},
     'Meth Test':{pics:['Sample Area','Concerns'],items:[
       {q:'Test performed',t:'single',o:['Yes','No','Referred out']},
@@ -1464,6 +1479,7 @@
     {q:'Electric meter condition',t:'single',o:['Good','Rusted over','Broken']},
     {q:'Meter & brackets secure',t:'single',o:['Yes','No']},
     {q:'Electric service',t:'single',o:['Overhead lines','Underground']},
+    {q:'Service line',t:'multi',o:['Over yard','Over driveway','<12 ft clearance','>12 ft clearance']},
     {q:'Service drop above roof line',t:'single',o:['Yes','No','N/A']},
     {q:'Clear of tree branches (2 ft)',t:'single',o:['Yes','No']},
     {q:'Drip loop',t:'single',o:['Good','Missing']},
@@ -1471,7 +1487,7 @@
     {q:'Power cut off near meter',t:'single',o:['Yes','No','N/A']},
     {q:'Power cut off accessible',t:'single',o:['Yes','No']},
     {q:'Over-current protection in good order',t:'single',o:['Yes','No','None']},
-    {q:'AMP rating',t:'single',o:['60','100','150','200','400','Other']},
+    {q:'AMP rating',t:'single',o:['60','100','125','150','200','400','Other']},
     {q:'Solar panel breakers',t:'single',o:['None','In place','In good repair']},
     {q:'Overall condition',t:'single',o:OVERALL},
     {h:'Natural Gas'},
@@ -1486,6 +1502,7 @@
     {q:'Water meter accessible',t:'single',o:['Yes','No']},
     {q:'Water meter leaking',t:'single',o:['Yes','No','Unknown']},
     {q:'Location',t:'single',o:['Front','Left','Right','Back']},
+    {q:'Rain water collection system',t:'single',o:['None','System in place']},
     {q:'Rain water collection – number of tanks',t:'num',ph:'e.g. 1'},
     {q:'Condition of tanks',t:'single',o:['Good','Poor','Needs repair']},
     {q:'Piping',t:'single',o:['Good','Poor','Needs repair']},
@@ -1528,23 +1545,21 @@ SEC['Landscaping'].itemsHigh=[
   {q:'30 ft clearance',t:'single',o:['Yes','No']},
   {q:'Surface Drainage',t:'single',o:['Good','Low spots near Foundation','Low Spots in Yard']},
   {h:'Wall'},
-  {q:'Wall',t:'single',o:['None','Concrete','Large Rock','Small Rock','Wood']},
+  {q:'Wall',t:'single',o:['None','Concrete','Large Rock','Small Rock','Cinder Block','Wood']},
   {q:'Condition',t:'single',o:['Like New','Cosmetic Concern','Structural Concern']},
   {q:'Any Displacement',t:'single',o:['Yes','No']},
   {h:'Retaining Wall'},
-  {q:'Retaining Wall',t:'single',o:['None','Concrete','Large Rock','Small Rock','Wood','RR ties']},
+  {q:'Retaining Wall',t:'single',o:['None','Concrete','Large Rock','Small Rock','Cinder Block','Wood','RR ties']},
   {q:'Condition',t:'single',o:['Like New','Cosmetic Concern','Structural Concern']},
   {q:'Any Displacement',t:'single',o:['Yes','No']},
   {h:'Driveway'},
-  {q:'Driveway',t:'single',o:['Poured Concrete','Pavers','Dirt/Gravel','Sections missing']},
+  {q:'Driveway',t:'single',o:['Poured Concrete','Pavers','Dirt/Gravel']},
   {q:'Slope',t:'single',o:['Soft slope','Steep slope']},
   {q:'Incline / Decline',t:'single',o:['Incline','Decline']},
-  {q:'Cracked / Buckling',t:'single',o:['Yes','No']},
+  {q:'Condition',t:'multi',o:['Like New','Some Age','Small Cracks','Large Cracks','Sections Missing','Displacement']},
   {h:'Walk Ways'},
   {q:'Walk Ways',t:'single',o:['Poured Concrete','Stepping Stone','Gravel/Dirt','Other']},
-  {q:'Condition',t:'single',o:['Like New','Some Age','Some Cracks','Large Cracks','Lifting']},
-  {q:'Sections Missing',t:'single',o:['Yes','No']},
-  {q:'Any Displacement',t:'single',o:['Yes','No']},
+  {q:'Condition',t:'multi',o:['Like New','Some Age','Small Cracks','Large Cracks','Sections Missing','Displacement']},
   {q:'Bushes',t:'single',o:['None','Trimmed','Shaggy','Over Grown']},
   {q:'Bushes in contact with structure',t:'single',o:['Yes','No']},
   {q:'Trees',t:'single',o:['None','Good Health','Roots may cause concern']},
@@ -1559,7 +1574,6 @@ SEC['Landscaping'].itemsHigh=[
   {h:'Sprinkler System'},
   {q:'Present',t:'single',o:['Yes','No']},
   {q:'Coverage',t:'multi',o:['Front Yard','Back Yard','Full Yard']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1625,7 +1639,6 @@ SEC['Condo'].itemsHigh=[
   {h:'Sprinkler System'},
   {q:'Present',t:'single',o:['Yes','No']},
   {q:'Coverage',t:'multi',o:['Front Yard','Back Yard','Full Yard']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1703,7 +1716,6 @@ SEC['Pool House & Pool'].itemsHigh=[
   {q:'Lighting Any Damage',t:'single',o:['Yes','No']},
   {q:'Smoke Alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1771,7 +1783,6 @@ SEC['Additional Living Space'].itemsHigh=[
   {q:'Water Pressure',t:'single',o:['Good','Low','Very Low']},
   {q:'Plumbing condition',t:'single',o:['Good','Some Damage','Bad']},
   {q:'Plumbing Leaking',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1846,7 +1857,6 @@ SEC['Outbuilding – Shed'].itemsHigh=[
   {q:'Pump Any Damage',t:'single',o:['Yes','No']},
   {q:'Water Tank Sealed',t:'single',o:['Yes','No','N/A']},
   {q:'Any Sign of Pests',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1901,7 +1911,6 @@ SEC['Outbuilding – Car Port'].itemsHigh=[
   {q:'Any Leaks',t:'single',o:['Yes','No']},
   {q:'Plumbing condition',t:'single',o:['Good','Some Damage','Bad']},
   {q:'Plumbing Leaks',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -1920,7 +1929,7 @@ SEC['Roof'].itemsHigh=[
   {q:'Saddles Condition',t:'single',o:['None','Straight','Flat','Braided/Overlapped','Could not see']},
   {q:'Roof Install Workmanship',t:'single',o:['Excellent','Standard','Sloppy','Poor']},
   {q:'Roof Age',t:'single',o:['0 to 5 Years','5 to 10 Years','11 to 17 Years','18 to 25 Years','25+ Years']},
-  {q:'Remaining life estimate',t:'single',o:['Replace Now','3 to 5 Years','8 to 10 Years','12 to 15 years']},
+  {q:'Remaining life estimate',t:'single',o:['Replace Now','3 to 5 Years','8 to 10 Years','12 to 15 years','16 to 20 Years','21+ Years']},
   {h:'Chimney'},
   {q:'Chimney',t:'single',o:['None','Brick','Metal','Ceramic/Clay','Stucco']},
   {q:'Dimensions at roof',t:'text',ph:'e.g. 3 X 3'},
@@ -1961,7 +1970,6 @@ SEC['Roof'].itemsHigh=[
   {q:'Age of panels',t:'num',ph:'years'},
   {q:'Any Pitting',t:'single',o:['Yes','No']},
   {q:'Attachment Points',t:'single',o:['Good','Poor']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2034,7 +2042,7 @@ SEC['Exterior Walls'].itemsHigh=[
   {q:'Front Porch Settling',t:'single',o:['Yes','No']},
   {q:'Cracking or separating',t:'single',o:['Yes','No']},
   {q:'Cracking severity',t:'single',o:['Minor','Major']},
-  {q:'Doorbell',t:'single',o:['None','Functional']},
+  {q:'Doorbell',t:'single',o:['None']},
   {q:'Doorbell Functional',t:'single',o:['Yes','No']},
   {q:'Doorbell Type',t:'single',o:['Button','Knocker','Camera']},
   {h:'Back Door'},
@@ -2070,7 +2078,7 @@ SEC['Exterior Walls'].itemsHigh=[
   {q:'Offset is 30 degrees or less',t:'single',o:['Yes','No']},
   {q:'Chimney Any Damage',t:'single',o:['Yes','No']},
   {h:'Foundation'},
-  {q:'Foundation type',t:'single',o:['Pier and Beam','Poured Concrete','Concrete Block','Masonry','Stone']},
+  {q:'Foundation type',t:'single',o:['Pier and Beam','Poured Concrete','Concrete Block','Cinder Block','Masonry','Stone']},
   {q:'Foundation style',t:'single',o:['Basement','Crawl Space','Flat on Slab']},
   {q:'Solid and Intact',t:'single',o:['Yes','No']},
   {q:'Cracks',t:'single',o:['Yes','No']},
@@ -2110,7 +2118,6 @@ SEC['Exterior Walls'].itemsHigh=[
   {q:'Receptacles Any Damage',t:'single',o:['Yes','No']},
   {q:'Mail Box',t:'single',o:['On house','Curb side Post','Curb side pedestal','Neighborhood']},
   {q:'Mail Box condition',t:'single',o:['Good','Bad']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2149,7 +2156,6 @@ SEC['Mobile Home Undercarriage'].itemsHigh=[
   {q:'Cover plate(s)',t:'single',o:['Yes','No']},
   {q:'Any damage',t:'single',o:['Yes','No']},
   {q:'Electric wiring type',t:'single',o:['Open','In Conduit','Romex']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Mobile Home Undercarriage'].picsHigh=['Skirt','Joists 1','Joists 2','Supports 1','Supports 2','Sewer Connection','Concerns'];
@@ -2217,7 +2223,6 @@ SEC['Deck'].itemsHigh=[
   {q:'Grounded',t:'single',o:['Yes','No']},
   {q:'Cover plate(s)',t:'single',o:['Yes','No']},
   {q:'Any damage',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Deck'].picsHigh=['Deck','Steps','Railing','Header','Beams','Piers','Hangers','Concerns'];
@@ -2260,7 +2265,6 @@ SEC['Patio'].itemsHigh=[
   {q:'Grounded',t:'single',o:['Yes','No']},
   {q:'Cover plate(s)',t:'single',o:['Yes','No']},
   {q:'Any damage',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Patio'].picsHigh=['Deck','Steps','Railing','Header','Beams','Piers','Hangers','Concerns'];
@@ -2321,7 +2325,6 @@ SEC['Balcony'].itemsHigh=[
   {q:'Grounded',t:'single',o:['Yes','No']},
   {q:'Cover plate(s)',t:'single',o:['Yes','No']},
   {q:'Any damage',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Balcony'].picsHigh=['Surface','Railing','Header','Hangers','Concerns'];
@@ -2396,6 +2399,7 @@ SEC['Garage'].itemsHigh=[
   {q:'Door sensor',t:'single',o:['Missing','Functional','Unknown']},
   {q:'Any damage',t:'single',o:['Yes','No']},
   {q:'Opener operational',t:'single',o:['Yes','No','Manual']},
+  {q:'Manual operation',t:'multi',o:['Lock functional','Lock non-functional','Handle functional','Handle non-functional']},
   {q:'Opener age (yr)',t:'num',ph:'years'},
   {q:'Rails',t:'single',o:['Good','Bad']},
   {q:'Chain / belt',t:'single',o:['Good','Bad']},
@@ -2411,7 +2415,7 @@ SEC['Garage'].itemsHigh=[
   {q:'Lighting',t:'single',o:['Good','Poor']},
   {q:'Exposed wiring',t:'single',o:['Yes','No']},
   {q:'Any damage',t:'single',o:['Yes','No']},
-  {q:'Wiring type',t:'single',o:['Open','Plastic Conduit','Metal Conduit','Romex']},
+  {q:'Wiring type',t:'single',o:['Open','Plastic Conduit','Metal Conduit']},
   {h:'Electrical'},
   {q:'Receptacles',t:'countChoice',o:['None','GFCI','Standard'],co:['GFCI','Standard'],ex:['None'],ph:'# of receptacles'},
   {q:'Functional',t:'single',o:['Yes','No']},
@@ -2428,12 +2432,12 @@ SEC['Garage'].itemsHigh=[
   {q:'Heated',t:'single',o:['Yes','No']},
   {q:'Ducts',t:'single',o:['Local','Electric','Gas']},
   {q:'Operational',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Garage'].picsHigh=['Front','Roof','Garage Inside #1','Garage Inside #2','Concerns'];
 // Detached Garage shares Garage's lists, incl. the combined Receptacles countChoice item (client Oct 30; shared v1.13.0)
-SEC['Detached Garage']=Object.assign({},SEC['Garage'],{itemsHigh:SEC['Garage'].itemsHigh.slice()});
+// Client Nov 30 (shared v1.28.0): 'Manual operation' and the Romex removal are on the attached Garage only; Detached Garage keeps its own list.
+SEC['Detached Garage']=Object.assign({},SEC['Garage'],{itemsHigh:SEC['Garage'].itemsHigh.filter(function(it){ return it.q!=='Manual operation'; }).map(function(it){ return it.q==='Wiring type'&&it.t==='single'?{q:it.q,t:it.t,o:it.o.concat(['Romex'])}:it; })});
 
 SEC['Attic'].itemsHigh=[
   {q:'Attic',t:'single',o:['None','No Access']},
@@ -2457,6 +2461,7 @@ SEC['Attic'].itemsHigh=[
   {h:'Ventilation'},
   {q:'Air temp',t:'num',ph:'F'},
   {q:'Is there air flow',t:'single',o:['Yes','No']},
+  {q:'Roof vents open',t:'single',o:['Yes','No']},
   {q:'Side vents open',t:'single',o:['Yes','No']},
   {q:'Soffit vents clear and unobstructed',t:'single',o:['Yes','No','N/A']},
   {h:'Insulation'},
@@ -2488,7 +2493,6 @@ SEC['Attic'].itemsHigh=[
   {h:'Thermal Imaging'},
   {q:'Sheathing temp consistent',t:'single',o:['Yes','No']},
   {q:'Vent air flow',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Attic'].picsHigh=['Sheathing','Vents','Trusses','Connector Plates','Insulation tag','Insulation levels','Concerns'];
@@ -2552,7 +2556,6 @@ SEC['Chimney'].itemsHigh=[
   {h:'Lower Flue'},
   {q:'Any obstructions',t:'single',o:['Yes','No']},
   {q:'Liner',t:'single',o:['Stone','Ceramic','Clay']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 SEC['Chimney'].picsHigh=['Chimney','Crown','Flue & Lining','Mantle','FireBox','Damper'];
@@ -2561,7 +2564,7 @@ SEC['Bathroom'].picsHigh=['Vanity/Sink','Under Sink Plumbing','Toilet','Toilet V
 SEC['Bathroom'].itemsHigh=[
   {q:'Bathroom No.',t:'single',o:['1','2','3','4'],cnt:'bathrooms',rn:1},
   {q:'Type',t:'single',o:['Master Bath','Full','1/2 Bath','Water Closet']},
-  {q:'Location',t:'single',o:['Main Floor','Basement','2nd Story','3rd Story','Du-plex 1','Du-plex 2']},
+  {q:'Location',t:'single',o:['Main Floor','Basement','2nd Story','3rd Story']},
   {h:'Remodel'},
   {q:'Date of last remodel',t:'text',ph:'date'},
   {h:'Doors'},
@@ -2580,7 +2583,9 @@ SEC['Bathroom'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Wall type',t:'single',o:['Frame only','Dry wall','Lath & Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
   {q:'Painted',t:'single',o:['Yes','No']},
@@ -2682,7 +2687,6 @@ SEC['Bathroom'].itemsHigh=[
   {h:'HVAC'},
   {q:'Register functional',t:'single',o:['Yes','No']},
   {q:'Duct Clean',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2690,7 +2694,6 @@ SEC['Bedroom'].picsHigh=['General Room','Closet','Windows','Smoke Detector','Con
 SEC['Bedroom'].itemsHigh=[
   {q:'Bedroom No.',t:'single',o:['1','2','3','4','5','6'],cnt:'bedrooms',rn:1},
   {q:'Type',t:'single',o:['Master Bed','Standard Bed','Small Bed']},
-  {q:'Du-plex',t:'single',o:['Du-plex 1','Du-plex 2']},
   {q:'Location',t:'single',o:['Main Floor','Basement','2nd Floor','3rd Floor','4th Floor']},
   {h:'Doors'},
   {q:'Any gaps',t:'single',o:['Yes','No']},
@@ -2711,7 +2714,9 @@ SEC['Bedroom'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Wall type',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
   {q:'Painted',t:'single',o:['Yes','No']},
@@ -2768,7 +2773,6 @@ SEC['Bedroom'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Detector',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2793,7 +2797,9 @@ SEC['Hallway'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Wall type',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
   {q:'Painted',t:'single',o:['Yes','No']},
@@ -2852,7 +2858,6 @@ SEC['Hallway'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2880,7 +2885,9 @@ SEC['Living Room'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Stairways'},
   {q:'Number of Steps',t:'num',ph:'count'},
   {q:'Number of landings',t:'num',ph:'count'},
@@ -2943,7 +2950,6 @@ SEC['Living Room'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Detector',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -2969,7 +2975,9 @@ SEC['Reception'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Stairways'},
   {q:'Number of Steps',t:'num',ph:'count'},
   {q:'Number of landings',t:'num',ph:'count'},
@@ -3030,7 +3038,6 @@ SEC['Reception'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3055,7 +3062,9 @@ SEC['Den / Home Office'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Stairways'},
   {q:'Number of Steps',t:'num',ph:'count'},
   {q:'Number of landings',t:'num',ph:'count'},
@@ -3116,7 +3125,6 @@ SEC['Den / Home Office'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3142,7 +3150,9 @@ SEC['Family Room'].itemsHigh=[
   {q:'Stained',t:'single',o:['Yes','No']},
   {q:'Soft Spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
-  {q:'Sub Floor',t:'single',o:['Hollow','Solid','Concrete','Possible multiple layers']},
+  {h:'Sub Floor'},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Stairways'},
   {q:'Number of Steps',t:'num',ph:'count'},
   {q:'Number of landings',t:'num',ph:'count'},
@@ -3241,7 +3251,6 @@ SEC['Family Room'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke Alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO Alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3275,7 +3284,7 @@ SEC['Kitchen'].itemsHigh=[
   {q:'Missing grout',t:'single',o:['Yes','No']},
   {q:'Cracks or chips in tub',t:'single',o:['Yes','No']},
   {h:'Sub Floor'},
-  {q:'Sub floor',t:'single',o:['Hollow','Solid','Concrete']},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
   {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Walls',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
@@ -3385,7 +3394,6 @@ SEC['Kitchen'].itemsHigh=[
   {h:'HVAC'},
   {q:'Register functional',t:'single',o:['Yes','No']},
   {q:'Duct clean',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3413,7 +3421,7 @@ SEC['Dining Room'].itemsHigh=[
   {q:'Soft spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
   {h:'Sub Floor'},
-  {q:'Sub floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
   {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Walls',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
@@ -3473,7 +3481,6 @@ SEC['Dining Room'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3501,7 +3508,7 @@ SEC['Laundry Room'].itemsHigh=[
   {q:'Soft spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
   {h:'Sub Floor'},
-  {q:'Sub floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
   {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Walls',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
@@ -3540,6 +3547,7 @@ SEC['Laundry Room'].itemsHigh=[
   {q:'Fan',t:'single',o:['Yes','No','N/A']},
   {q:'Functions properly',t:'single',o:['Yes','No']},
   {h:'Sink'},
+  {q:'Sink',t:'single',o:['None','Sink present','Single tub','Double tub','Triple tub']},
   {q:'Faucet functional',t:'single',o:['Yes','No','N/A']},
   {q:'Faucet leaking',t:'single',o:['Yes','No']},
   {q:'Water pressure',t:'single',o:['Good','Low']},
@@ -3595,7 +3603,6 @@ SEC['Laundry Room'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3621,7 +3628,7 @@ SEC['Storage Room'].itemsHigh=[
   {q:'Soft spots',t:'single',o:['Yes','No']},
   {q:'Damaged',t:'single',o:['Yes','No']},
   {h:'Sub Floor'},
-  {q:'Sub floor',t:'single',o:['Hollow','Solid','Concrete','Ply Wood']},
+  {q:'Sub floor',t:'multi',o:['Hollow','Solid','Concrete','Ply Wood']},
   {q:'Possible multiple layers',t:'single',o:['Yes','No']},
   {h:'Walls (Interior)'},
   {q:'Walls',t:'single',o:['Frame only','Dry wall','Plaster','Wood','Wall Paper','Tile','Rock','Panels']},
@@ -3682,7 +3689,6 @@ SEC['Storage Room'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3741,7 +3747,6 @@ SEC['Foundation / Crawl Space'].itemsHigh=[
   {q:'Thermostat type',t:'text',ph:'type'},
   {q:'Thermostat condition',t:'text',ph:'condition'},
   {q:'Thermostat location',t:'text',ph:'location'},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3786,7 +3791,6 @@ SEC['Electrical'].itemsHigh=[
   {h:'Alarms'},
   {q:'Smoke alarm',t:'single',o:['Yes','No','N/A']},
   {q:'CO alarm',t:'single',o:['Yes','No','N/A']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3851,7 +3855,6 @@ SEC['HVAC Mechanical'].itemsHigh=[
   {q:'Excess heat',t:'single',o:['Yes','No']},
   {q:'Any abnormal sounds',t:'single',o:['Yes','No']},
   {q:'Condensation tube in place',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3891,7 +3894,6 @@ SEC['Heating Oil Tank'].itemsHigh=[
   {q:'Horizontal supports every 6 feet',t:'single',o:['Yes','No']},
   {q:'Vertical support every 10 feet',t:'single',o:['Yes','No']},
   {q:'Horizontal supports every 10 feet',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3935,7 +3937,6 @@ SEC['Boiler'].itemsHigh=[
   {q:'Radiators condition',t:'single',o:['N/A','Good','Rusted','Poor']},
   {q:'Combustible material in contact',t:'single',o:['Yes','No']},
   {q:'Rooms with concerns',t:'text',ph:'rooms'},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -3986,7 +3987,6 @@ SEC['Water Heater'].itemsHigh=[
   {q:'1 inch clearance at base',t:'single',o:['Yes','No']},
   {q:'6 inches before bend',t:'single',o:['Yes','No']},
   {q:'Quarter inch per foot raise',t:'single',o:['Yes','No']},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -4004,13 +4004,13 @@ SEC['Plumbing'].itemsHigh=[
   {q:'Water hammer installed',t:'single',o:['Yes','No']},
   {q:'Reverse flow preventer in place',t:'single',o:['Yes','No']},
   {h:'Sewer'},
-  {q:'Sewer outflow pipe',t:'single',o:['Galvanized','White PVC','Black ABS']},
+  {q:'Sewer outflow pipe',t:'single',o:['Galvanized','White PVC','Black ABS','Not visible']},
   {q:'Sewer cleanout accessible',t:'single',o:['Yes','No']},
   {q:'Sewer cleanout operable',t:'single',o:['Yes','No']},
   {q:'Sewer cleanout location',t:'text',ph:'location'},
   {q:'Any corrosion visible',t:'single',o:['Yes','No']},
   {q:'Any leaking visible',t:'single',o:['Yes','No']},
-  {h:'Leak Detection'},
+  {h:'Leak Detection System'},
   {q:'Leak detection system installed',t:'single',o:['Yes','No','Unknown']},
   {q:'Auto shut-off installed',t:'single',o:['Yes','No']},
   {q:'Pressure reducing valve installed',t:'single',o:['Yes','No','N/A']},
@@ -4035,7 +4035,6 @@ SEC['Plumbing'].itemsHigh=[
   {q:'Tubing material',t:'single',o:['Galvanized','Copper','PEX']},
   {q:'Temperature consistent in all rooms',t:'single',o:['Yes','No']},
   {q:'Rooms with temperature inconsistency',t:'text',ph:'rooms'},
-  {q:'Overall condition',t:'single',o:['Satisfactory','Good','Poor','Needs Attention','Not Inspected','N/A']},
   {q:'Comments',t:'text',ph:'notes'}
 ];
 
@@ -4132,13 +4131,13 @@ SEC['Indoor Air Quality'].itemsHigh=[
   {q:'Time',t:'time'},
   {q:'Property address',t:'text',ph:'address'},
   {h:"Readings (1 & 2 Good \u00b7 3 Mild \u00b7 4 Moderate \u00b7 5 Severe \u00b7 6 Serious)"},
-  {q:"HCHO \u2013 Formaldehyde",t:'air',code:"HCHO",unit:"mg/m\u00b3",o:['1','2','3','4','5','6'],ref:"Formaldehyde 0.94 to 1.25 mg/m\u00b3",act:"Ventilation or deodorant absorption."},
-  {q:"TVOC \u2013 Total Volatile Organic Compounds",t:'air',code:"TVOC",unit:"mg/m\u00b3",o:['1','2','3','4','5','6'],ref:"Total Volatile Organic Compounds such as carcinogenic particles from building materials. 0.3 to 0.5 mg",act:"Removal and ventilation or seal and bake."},
-  {q:"PM2.5 \u2013 Fine Particulates",t:'air',code:"PM2.5",unit:"\u00b5g/m\u00b3",o:['1','2','3','4','5','6'],ref:"Fine Particulates. National Standard is 12 \u00b5g/m\u00b3",act:"Air filters & ventilation (seasonal)."},
-  {q:"PM10 \u2013 Inhalable Coarse Particulates",t:'air',code:"PM10",unit:"\u00b5g/m\u00b3",o:['1','2','3','4','5','6'],ref:"Inhalable coarse Particulates. National Standard is 150 \u00b5g/m\u00b3",act:"Air filters & ventilation (seasonal)."},
-  {q:"CO2 \u2013 Carbon Dioxide",t:'air',code:"CO2",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Carbon Dioxide 250 - 400",act:"Ventilation and find, correct source."},
-  {q:"Ozone",t:'air',code:"Ozone",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Normal/Good 0-0.054 PPM",act:"Air filters & ventilation (seasonal)."},
-  {q:"CO \u2013 Carbon Monoxide",t:'air',code:"CO",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Carbon Monoxide Normal/Good 0-5 PPM",act:"Above 30 ppm leave the house immediately."}
+  {q:"HCHO \u2013 Formaldehyde",t:'air',dec:3,code:"HCHO",unit:"mg/m\u00b3",o:['1','2','3','4','5','6'],ref:"Formaldehyde 0.94 to 1.25 mg/m\u00b3",act:"Ventilation or deodorant absorption."},
+  {q:"TVOC \u2013 Total Volatile Organic Compounds",t:'air',dec:3,code:"TVOC",unit:"mg/m\u00b3",o:['1','2','3','4','5','6'],ref:"Total Volatile Organic Compounds such as carcinogenic particles from building materials. 0.3 to 0.5 mg",act:"Removal and ventilation or seal and bake."},
+  {q:"PM2.5 \u2013 Fine Particulates",t:'air',dec:3,code:"PM2.5",unit:"\u00b5g/m\u00b3",o:['1','2','3','4','5','6'],ref:"Fine Particulates. National Standard is 12 \u00b5g/m\u00b3",act:"Air filters & ventilation (seasonal)."},
+  {q:"PM10 \u2013 Inhalable Coarse Particulates",t:'air',dec:3,code:"PM10",unit:"\u00b5g/m\u00b3",o:['1','2','3','4','5','6'],ref:"Inhalable coarse Particulates. National Standard is 150 \u00b5g/m\u00b3",act:"Air filters & ventilation (seasonal)."},
+  {q:"CO2 \u2013 Carbon Dioxide",t:'air',dec:3,code:"CO2",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Carbon Dioxide 250 - 400",act:"Ventilation and find, correct source."},
+  {q:"Ozone",t:'air',dec:3,code:"Ozone",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Normal/Good 0-0.054 PPM",act:"Air filters & ventilation (seasonal)."},
+  {q:"CO \u2013 Carbon Monoxide",t:'air',dec:3,code:"CO",unit:"ppm",o:['1','2','3','4','5','6'],ref:"Carbon Monoxide Normal/Good 0-5 PPM",act:"Above 30 ppm leave the house immediately."}
 ];
 
 SEC['Septic'].itemsHigh=[
@@ -4511,8 +4510,8 @@ SEC['Wind Mitigation'].itemsHigh=[
       var items = useHigh ? s.itemsHigh : (s.items||[]);
       items.forEach(function(it){
         if(it.h){ h+='<div class="lihead">'+ico('list')+it.h+'</div>'; return; }
-        if(it.t==='num'||it.t==='text'||it.t==='date'||it.t==='time'){ var itype=it.t==='date'?'date':it.t==='time'?'time':'text'; var extra=it.t==='num'?(it.int?'inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')" ':'inputmode="decimal" '):''; var ph=(it.t==='date'||it.t==='time')?'':'placeholder="'+(it.ph||'Enter a value')+'" '; h+='<div class="li"><div class="q">'+it.q+'</div><input class="txt" type="'+itype+'" '+extra+ph+'></div>'; return; }
-        if(it.t==='air'){ h+='<div class="li air" data-q="'+String(it.q).replace(/"/g,'&quot;')+'"><div class="q">'+it.q+'</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="txt" style="flex:0 0 150px;min-height:42px" inputmode="decimal" placeholder="Level ('+it.unit+')" aria-label="Level measured, '+it.unit+'"><div class="chips" data-single style="margin:0">'; it.o.forEach(function(op){ h+='<button class="chip">'+op+'</button>'; }); h+='</div></div><div style="font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.45">'+it.ref+'<br>Corrective action if needed — '+it.act+'</div></div>'; return; }
+        if(it.t==='num'||it.t==='text'||it.t==='date'||it.t==='time'){ var itype=it.t==='date'?'date':it.t==='time'?'time':'text'; var extra=it.t==='num'?(it.int?'inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')" ':'inputmode="decimal" oninput="numDec(this,'+(it.dec||2)+')" '):''; var ph=(it.t==='date'||it.t==='time')?'':'placeholder="'+(it.ph||'Enter a value')+'" '; h+='<div class="li"><div class="q">'+it.q+'</div><input class="txt" type="'+itype+'" '+extra+ph+'></div>'; return; }
+        if(it.t==='air'){ h+='<div class="li air" data-q="'+String(it.q).replace(/"/g,'&quot;')+'"><div class="q">'+it.q+'</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="txt" style="flex:0 0 150px;min-height:42px" inputmode="decimal" oninput="numDec(this,'+(it.dec||2)+')" placeholder="Level ('+it.unit+')" aria-label="Level measured, '+it.unit+'"><div class="chips" data-single style="margin:0">'; it.o.forEach(function(op){ h+='<button class="chip">'+op+'</button>'; }); h+='</div></div><div style="font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.45">'+it.ref+'<br>Corrective action if needed — '+it.act+'</div></div>'; return; }
         if(it.t==='countChoice'){ h+=ccHtml(it,name); return; }
         h+='<div class="li" data-q="'+String(it.q).replace(/"/g,'&quot;')+'"><div class="q">'+it.q+'</div><div class="chips"'+(it.t==='single'?' data-single':'')+'>';
         // Bathroom No. / Bedroom No. (client Oct 29): options 1..n from the wizard room count (min 1; static list without a count);
@@ -4647,7 +4646,7 @@ SEC['Wind Mitigation'].itemsHigh=[
       h+='<div class="pcat"><div class="ph"><b>'+cat+'</b><span>'+arr.length+' photo'+(arr.length===1?'':'s')+'</span></div><div class="pgrid">';
       arr.forEach(function(p,idx){
         var flag=p.flag?'<span class="flag" style="background:var(--c'+p.flag+')">'+p.flag+'</span>':'';
-        h+='<div class="pi" style="background-image:url(\''+p.src+'\')" onclick="openViewer(\''+js(name)+' — '+js(cat)+'\',this)">'+flag+'<button class="pdel" aria-label="Delete photo" onclick="event.stopPropagation();delPhoto(\''+js(name)+'\',\''+js(cat)+'\','+idx+')">&times;</button></div>';
+        h+='<div class="pi" style="background-image:url(\''+p.src+'\')" onclick="openPhoto(\''+js(name)+'\',\''+js(cat)+'\','+idx+',this)">'+flag+'<button class="pdel" aria-label="Delete photo" onclick="event.stopPropagation();delPhoto(\''+js(name)+'\',\''+js(cat)+'\','+idx+')">&times;</button></div>';
       });
       h+='<button class="add" onclick="addPhoto(\''+js(name)+'\',\''+js(cat)+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Add</button></div></div>';
     });
@@ -4658,6 +4657,8 @@ SEC['Wind Mitigation'].itemsHigh=[
     document.getElementById('photosbody').innerHTML=h;
   }
 
+  // Numeric answers (shared itemTypes.num / airReading): digits and one point, at most n decimal places (default 2; shared `decimals`).
+  window.numDec=function(el,n){ var v=el.value.replace(/[^0-9.]/g,''), i=v.indexOf('.'); if(i>=0) v=v.slice(0,i+1)+v.slice(i+1).replace(/\./g,'').slice(0,n); if(v!==el.value) el.value=v; };
   window.setInspLicense=function(v){ sel.inspLicense=v; };
   window.setLicenseState=function(v){ sel.licenseState=v; };
   window.syncWalkClear=function(){ document.getElementById('wwalkclear').style.display=wizVal('wwalk')?'block':'none'; };
@@ -5022,12 +5023,25 @@ SEC['Wind Mitigation'].itemsHigh=[
   var curCat=2;
   var concernItem=null;
   function setFindHead(title,sub){ var m=document.getElementById('findmodal'); m.querySelector('h3').textContent=title; m.querySelector('.sub').textContent=sub; }
-  window.openFinding=function(){ concernItem=null; setFindHead('Flag a finding',"Pick a category and add a note. It's added to the summary and the report automatically."); document.getElementById('findmodal').classList.add('on'); };
-  window.openConcern=function(item){ concernItem=item; setFindHead('Concern: '+item,"Describe the concern for this item and pick a category. It's added to the summary and the report automatically."); var t=document.getElementById('findtext'); t.value=''; var q=document.getElementById('qcsel-find'); if(q) q.value=''; document.getElementById('findmodal').classList.add('on'); setTimeout(function(){ t.focus(); },50); };
+  var editFinding=null;
+  function setFindCat(n){ curCat=n; document.querySelectorAll('#findmodal .catpick button').forEach(function(x){ x.classList.toggle('on',x.classList.contains('c'+n)); }); }
+  function setFindBtn(t){ var b=document.getElementById('findsave'); if(b) b.textContent=t; }
+  window.openFinding=function(){ concernItem=null; editFinding=null;
+    var ph=curPhoto&&curPhoto.p, f=ph? FINDINGS.filter(function(x){return x.photo===ph;})[0] : null;
+    if(f){ // Client Nov 30: this photo already has a finding — edit it, so a new category moves it on the Summary instead of leaving it under the old one
+      editFinding=f; setFindHead('Edit finding','Change the category or the note. The Summary and the report follow the current category.');
+      setFindCat(f.cat); document.getElementById('findtext').value=f.custom||''; var q=document.getElementById('qcsel-find'); if(q) q.value=f.quick||''; setFindBtn('Save finding');
+    } else { setFindHead('Flag a finding',"Pick a category and add a note. It's added to the summary and the report automatically."); setFindCat(ph&&ph.flag?ph.flag:2); setFindBtn('Add finding'); }
+    document.getElementById('findmodal').classList.add('on'); };
+  window.openConcern=function(item){ concernItem=item; editFinding=null; setFindBtn('Add finding'); setFindHead('Concern: '+item,"Describe the concern for this item and pick a category. It's added to the summary and the report automatically."); var t=document.getElementById('findtext'); t.value=''; var q=document.getElementById('qcsel-find'); if(q) q.value=''; document.getElementById('findmodal').classList.add('on'); setTimeout(function(){ t.focus(); },50); };
   window.closeModal=function(){ document.getElementById('findmodal').classList.remove('on'); };
   window.pickCat=function(b,n){ document.querySelectorAll('.catpick button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); curCat=n; };
-  window.saveFinding=function(){ var q=(document.getElementById('qcsel-find')||{}).value||''; var c=document.getElementById('findtext').value.trim(); if(c===q) c=''; if(concernItem) c = c ? concernItem+': '+c : concernItem; var t=[c,q].filter(Boolean).join(' — ')||'Finding noted'; FINDINGS.push({cat:curCat,txt:t,custom:c,quick:q,sec:curSection,item:concernItem||undefined}); concernItem=null; closeModal(); var rf=document.getElementById('rep-findings'); if(rf)rf.textContent=FINDINGS.length; toast('Finding added to summary'); };
+  window.saveFinding=function(){ var q=(document.getElementById('qcsel-find')||{}).value||''; var c=document.getElementById('findtext').value.trim(); if(c===q) c=''; if(concernItem) c = c ? concernItem+': '+c : concernItem; var t=[c,q].filter(Boolean).join(' — ')||'Finding noted';
+    var ph=(!concernItem&&curPhoto)?curPhoto.p:null;
+    if(editFinding){ var moved=editFinding.cat!==curCat; editFinding.cat=curCat; editFinding.txt=t; editFinding.custom=c; editFinding.quick=q; if(editFinding.photo) editFinding.photo.flag=curCat; editFinding=null; closeModal(); afterFindingSaved(ph); toast(moved?'Finding moved to Category '+curCat:'Finding updated'); return; }
+    FINDINGS.push({cat:curCat,txt:t,custom:c,quick:q,sec:curSection,item:concernItem||undefined,photo:ph||undefined}); if(ph) ph.flag=curCat; concernItem=null; closeModal(); afterFindingSaved(ph); var rf=document.getElementById('rep-findings'); if(rf)rf.textContent=FINDINGS.length; toast('Finding added to summary'); };
 
+  function afterFindingSaved(ph){ if(ph&&curPhoto&&document.getElementById('s-photos').classList.contains('active')) renderPhotos(curPhoto.name); if(document.getElementById('s-summary').classList.contains('active')) renderSummary(); }
   // quick comments for photos & findings (Jeremy's canned list)
   var QUICK_COMMENTS=[
     'Safety concern - address immediately',
@@ -5065,7 +5079,7 @@ SEC['Wind Mitigation'].itemsHigh=[
   var cv,ctx,drawing=false,pen='#e5483b',stamp=null,strokes=[],cur=null;
   window.openViewer=function(title,tile){ var bg=tile&&tile.style.backgroundImage; openViewerSrc(title, bg?bg.slice(5,-2).replace(/^["']|["']$/g,''):''); };
   window.openViewerSrc=function(title,src){ document.getElementById('viewer-title').textContent=title; document.getElementById('vimg').src=src||''; document.getElementById('viewer').classList.add('on'); resetZoom(); setTimeout(initCanvas,60); };
-  window.closeViewer=function(){ document.getElementById('viewer').classList.remove('on'); };
+  window.closeViewer=function(){ document.getElementById('viewer').classList.remove('on'); curPhoto=null; };
   function initCanvas(){ cv=document.getElementById('vcanvas'); var st=document.getElementById('vstage'); cv.width=st.clientWidth; cv.height=st.clientHeight; ctx=cv.getContext('2d'); strokes=[]; redraw(); }
   // canvas coords: the canvas sits inside the zoom layer, so map screen -> canvas through its scaled rect
   function pos(e){ var r=cv.getBoundingClientRect(); var t=e.touches?e.touches[0]:e; return {x:(t.clientX-r.left)*cv.width/r.width,y:(t.clientY-r.top)*cv.height/r.height}; }
@@ -5113,8 +5127,18 @@ SEC['Wind Mitigation'].itemsHigh=[
     var arr=PHOTOS[name][cat]||(PHOTOS[name][cat]=[]);
     var p={src:thumb(arr.length+2),flag:0}; arr.push(p);
     renderPhotos(name); toast('Photo captured');
-    setTimeout(function(){ openViewerSrc(name+' — '+cat, p.src); },220);
+    setTimeout(function(){ curPhoto={name:name,cat:cat,p:p,fresh:true}; openViewerSrc(name+' — '+cat, p.src); },220);
   };
+  // Photo open in the viewer ({name, cat, p, fresh}); fresh = just captured, so saving it goes back to the camera.
+  var curPhoto=null;
+  window.openPhoto=function(name,cat,idx,tile){ var arr=(PHOTOS[name]||{})[cat]||[]; curPhoto={name:name,cat:cat,p:arr[idx],fresh:false}; openViewer(name+' — '+cat,tile); };
+  // Client Nov 30: after saving a newly captured photo the camera opens again for the next one (Done goes back to the checklist).
+  window.savePhoto=function(){ var cp=curPhoto; closeViewer(); toast(cp&&cp.fresh?'Photo saved':'Markup saved to photo'); if(cp&&cp.fresh) openCamera(cp.name,cp.cat); };
+  var camFor=null;
+  window.openCamera=function(name,cat){ camFor={name:name,cat:cat}; document.getElementById('camera-title').textContent=name+' — '+cat; document.getElementById('camera').classList.add('on'); setTimeout(function(){ var s=document.querySelector('#camera .shutter'); if(s) s.focus(); },60); };
+  function closeCamera(){ document.getElementById('camera').classList.remove('on'); }
+  window.camShoot=function(){ var c=camFor; closeCamera(); if(c) addPhoto(c.name,c.cat); };
+  window.camDone=function(){ var c=camFor; closeCamera(); camFor=null; if(c){ var s=SEC[baseName(c.name)]||{}; if(s.photosOnly) renderPhotos(c.name); else go('s-section'); } };
   window.delPhoto=function(name,cat,idx){ if(PHOTOS[name]&&PHOTOS[name][cat]){ PHOTOS[name][cat].splice(idx,1); renderPhotos(name); toast('Photo deleted'); } };
   // ---------- report cover picker: color -> category -> option -> style ----------
   var COVER_COLORS=[['Blue','#2f5ec9','#123047'],['Green','#3a6b4a','#16351f'],['Red','#a4443a','#3a1512']];
@@ -5326,7 +5350,7 @@ SEC['Wind Mitigation'].itemsHigh=[
   function wizVal(id){ var e=document.getElementById(id); return e? String(e.value||'').trim() : ''; }
   function wizardAgreementRec(){
     return {client:wizVal('wclient'),phone:wizVal('wcphone'),email:wizVal('wcemail'),street:wizVal('waddr'),city:wizVal('wcity'),state:sel.state||'',zip:wizVal('wzip'),
-      agent:wizVal('wagentname'),agentEmail:wizVal('wagentemail'),license:wizVal('winsplic')||sel.inspLicense||'',licenseState:wizVal('wlicstate'),date:wizVal('wdate'),time:wizVal('wtime'),walkThrough:wizVal('wwalk'),sqft:wizVal('wsqft')};
+      agent:wizVal('wagentname'),agentEmail:wizVal('wagentemail'),license:wizVal('winsplic')||sel.inspLicense||'',licenseState:wizVal('wlicstate'),date:wizVal('wdate'),time:wizVal('wtime'),walkDate:wizVal('wwalkdate')||wizVal('wdate'),walkThrough:wizVal('wwalk'),sqft:wizVal('wsqft')};
   }
   function inspectorFullName(){ var me=(SUB.inspectors||[]).filter(function(i){return i.owner;})[0]||(SUB.inspectors||[])[0]; return me?me.name:''; }
   function companyName(){ return wizVal('cpname')||'Vision Property Inspections'; }
@@ -5657,7 +5681,8 @@ SEC['Wind Mitigation'].itemsHigh=[
 
   // init
   // Radon, Thermal Audit & Sewer Scope: use the same structure at every depth (per client's final notes)
-  SEC['Radon'].itemsHigh=SEC['Radon'].items;
+  // Client Nov 30 (shared v1.28.0): same lines at every depth, but High Detail records the measured level to 2 decimals.
+  SEC['Radon'].itemsHigh=SEC['Radon'].items.map(function(it){ return it.q==='Measured level (pCi/L)'?{q:it.q,t:'num',ph:'e.g. 2.75',dec:2}:it; });
   SEC['Thermal Audit'].itemsHigh=SEC['Thermal Audit'].items; SEC['Thermal Audit'].picsHigh=SEC['Thermal Audit'].pics;
   SEC['Sewer Scope'].itemsHigh=SEC['Sewer Scope'].items; SEC['Sewer Scope'].picsHigh=SEC['Sewer Scope'].pics;
   snapshotChecklist();
