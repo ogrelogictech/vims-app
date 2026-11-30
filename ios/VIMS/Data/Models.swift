@@ -110,9 +110,11 @@ struct SectionAnswers: Codable, Hashable {
         return out
     }
 
-    /// Answers saved before the item list changed, moved onto the current items (view and report alike).
+    /// Answers saved before the item list changed, moved onto the current items (view and report alike). Client Nov 30
+    /// (data v1.28): renamed sub-headers, `replaces` on questions and single → multi choices first (`Nov30Legacy`).
     func migratingLegacy(_ keyed: [KeyedItem]) -> SectionAnswers {
-        migratingRenamed(keyed).migratingLegacyAirRatings(keyed).migratingSplitDateTime(keyed)
+        migratingRenamedHeaders(keyed).migratingRenamed(keyed).migratingReplacedQuestions(keyed).migratingSingleToMulti(keyed)
+            .migratingLegacyAirRatings(keyed).migratingSplitDateTime(keyed)
     }
 
     /// Data v1.12 `renamedFrom` (Outside Utilities "Compressor size (sq ft)" → "Compressor size (home sq ft)"): answers are
@@ -739,8 +741,43 @@ struct Inspection: Codable, Hashable, Identifiable {
     static let licenseStateField = "License state"
     var licenseState: String { field(Inspection.licenseStateField) }
     /// Client Nov 4 (`_timeOfWalkThroughAbout`): optional "HH:mm" in `fields`, empty by default.
+    /// Client Nov 30: the finding a photo (or a checklist item's Concern, `item`) already has in `section` — the latest one —
+    /// which flagging it again changes. nil for a plain section finding ("Flag a finding"), which is always a new one.
+    func existingFinding(section: String, photoID: UUID?, item: String?) -> Int? {
+        if let photoID { return findings.lastIndex { $0.photoID == photoID } }
+        guard let item else { return nil }
+        return findings.lastIndex { $0.section == section && $0.item == item && $0.photoID == nil }
+    }
+
+    /// Client Nov 30: before 0.41.0, flagging a photo again added a second finding, so a photo moved from Category 2 to 1 was
+    /// listed under both. Keeps each photo's latest finding (the photo's current flag) and earlier ones with that same
+    /// category; drops the earlier ones in another category. True when something was dropped.
+    @discardableResult
+    mutating func droppingSupersededPhotoFindings() -> Bool {
+        var latest: [UUID: Finding] = [:]
+        for f in findings { if let p = f.photoID { latest[p] = f } }
+        let before = findings.count
+        findings.removeAll { f in
+            guard let p = f.photoID, let last = latest[p] else { return false }
+            return f.id != last.id && f.category != last.category
+        }
+        return findings.count != before
+    }
+
     static let walkThroughField = "Time of walk through"
     var walkThroughTime: String { field(Inspection.walkThroughField) }
+    /// Client Nov 30 (v1.28, wizard step 1): optional "Date of walk through", "yyyy-MM-dd" in `fields`; blank = the
+    /// inspection date.
+    static let walkThroughDateField = "Date of walk through"
+    var walkThroughDate: String { field(Inspection.walkThroughDateField) }
+    /// The walk-through's own date when it is set and isn't the inspection date (nil otherwise): what prints beside the
+    /// walk-through time.
+    var walkThroughOtherDate: Date? {
+        guard let d = Fmt.parse(walkThroughDate.trimmingCharacters(in: .whitespaces), "yyyy-MM-dd") else { return nil }
+        if let insp = Fmt.parse(field("Date").trimmingCharacters(in: .whitespaces), "yyyy-MM-dd"),
+           Calendar.current.isDate(d, inSameDayAs: insp) { return nil }
+        return d
+    }
 
     // Client Nov 4 (`_structureLegacyAbout`): 'Mobile / Manufactured' split into Mobile Home and Manufactured Home.
     static let legacyMobileStructure = "Mobile / Manufactured"

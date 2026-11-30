@@ -536,10 +536,12 @@ final class AppStore {
 
     /// What an inspection saved by an earlier build gets on load (both run; true when either changed it):
     /// `keepStartedChecklist` (v1.13) and `addingNotesHeadings` (v1.14).
+    /// Client Nov 30 (0.41.0): a photo's superseded findings (`Inspection.droppingSupersededPhotoFindings`).
     func upgradeStarted(_ insp: inout Inspection) -> Bool {
         let kept = keepStartedChecklist(&insp)
         let added = addingNotesHeadings(&insp)
-        return kept || added
+        let findings = insp.droppingSupersededPhotoFindings()
+        return kept || added || findings
     }
 
     /// Data v1.14 (client Oct 30, 2nd round): a standard-layout heading whose sections are all `notes` sections (Planned
@@ -808,6 +810,9 @@ final class AppStore {
     /// "Section — custom — quick"). `item`: a checklist item's question when the finding comes from its "Concern(s)"
     /// answer — the custom part is then "<item>: <description>", or just "<item>" without a description, and the
     /// item is kept on the finding.
+    /// Client Nov 30: a photo, or a checklist item's Concern, has one finding. Flagging it again changes that finding (category,
+    /// comments; same id and place) instead of adding a second one, so the Summary and the report always show the category
+    /// it has now — a photo moved from Category 2 to 1 no longer stays listed under 2 (`existingFinding`).
     func addFinding(_ id: UUID, category: Int, custom: String, quick: String? = nil, section: String,
                     photo: (String, UUID)? = nil, item: String? = nil) {
         let q = (quick ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -815,13 +820,26 @@ final class AppStore {
         if let item { c = c.isEmpty ? item : "\(item): \(c)" }
         if c.isEmpty && q.isEmpty { c = "Finding noted" }
         let text = [c, q].filter { !$0.isEmpty }.joined(separator: " — ")
+        var changed = false
         update(id) { insp in
-            insp.findings.append(Finding(category: category, text: text, section: section, photoID: photo?.1, item: item, custom: c, quick: q))
+            if let i = insp.existingFinding(section: section, photoID: photo?.1, item: item) {
+                let pid = insp.findings[i].photoID
+                insp.findings[i].category = category
+                insp.findings[i].text = text
+                insp.findings[i].custom = c
+                insp.findings[i].quick = q
+                // Older copies on the same photo (flagged again before 0.41.0) go with it.
+                let keep = insp.findings[i].id
+                if let pid { insp.findings.removeAll { $0.photoID == pid && $0.id != keep } }
+                changed = true
+            } else {
+                insp.findings.append(Finding(category: category, text: text, section: section, photoID: photo?.1, item: item, custom: c, quick: q))
+            }
             if let (cat, pid) = photo, let i = insp.photos[section]?[cat]?.firstIndex(where: { $0.id == pid }) {
                 insp.photos[section]?[cat]?[i].flag = category
             }
         }
-        toast("Finding added to summary")
+        toast(changed ? "Finding updated in summary" : "Finding added to summary")
     }
 
     func deleteFinding(_ id: UUID, findingID: UUID) {

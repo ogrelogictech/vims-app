@@ -9,6 +9,8 @@ struct ViewerTarget: Identifiable, Hashable {
     var id: UUID { photoID }
     let category: String
     let photoID: UUID
+    /// Client Nov 30: the photo was just taken with the camera, so saving it opens the camera again for the next one.
+    var fromCamera = false
 }
 
 struct PhotosView: View {
@@ -21,11 +23,20 @@ struct PhotosView: View {
     @State private var showLibrary = false
     @State private var showFiles = false
     @State private var viewer: ViewerTarget?
+    /// Client Nov 30 camera loop: the category "Save & next photo" reopens the camera for once the markup has closed, and
+    /// whether the camera on screen was reopened that way (its Cancel then means done: back to the checklist).
+    @State private var nextPhotoCategory: String?
+    @State private var cameraLoop = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var regular: Bool { sizeClass == .regular }
 
-    private var cameraAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+    private var cameraAvailable: Bool {
+        #if DEBUG
+        if DebugLaunch.has("-fakeCamera") { return true }
+        #endif
+        return UIImagePickerController.isSourceTypeAvailable(.camera)
+    }
 
     var body: some View {
         if let insp = store.inspection(inspectionID) {
@@ -72,8 +83,7 @@ struct PhotosView: View {
                 }
             }
             .fullScreenCover(isPresented: $showCamera) {
-                CameraPicker { img in handleCaptured(img) }
-                    .ignoresSafeArea()
+                cameraView { img in handleCaptured(img, fromCamera: true) }
             }
             .sheet(isPresented: $showLibrary) {
                 LibraryPicker { img in handleCaptured(img) }
@@ -88,12 +98,10 @@ struct PhotosView: View {
                     store.toast("Couldn't open that image")
                 }
             }
-            .fullScreenCover(item: $viewer) { t in
+            .fullScreenCover(item: $viewer, onDismiss: reopenCameraIfAsked) { t in
                 PhotoMarkupView(inspectionID: inspectionID, section: section, category: t.category, photoID: t.photoID,
-                                onReturnToSection: {
-                                    // Pictures (photos-only) pages are their own "section": stay on them.
-                                    if !store.catalog(for: inspectionID).isPhotosOnly(section), case .photos = store.path.last { store.path.removeLast() }
-                                })
+                                onReturnToSection: returnToSection,
+                                onNextPhoto: t.fromCamera && cameraAvailable ? { nextPhotoCategory = t.category } : nil)
             }
             .onAppear {
                 endEditing()
@@ -171,14 +179,53 @@ struct PhotosView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
-    private func handleCaptured(_ image: UIImage?) {
-        guard let image, let cat = captureCategory else { captureCategory = nil; return }
+    /// Back to the section's checklist (the old "Save & return"). Pictures (photos-only) pages are their own "section":
+    /// stay on them.
+    private func returnToSection() {
+        if !store.catalog(for: inspectionID).isPhotosOnly(section), case .photos = store.path.last { store.path.removeLast() }
+    }
+
+    /// Client Nov 30: "Save & next photo" in the markup viewer → once it has closed, the camera opens again for the same
+    /// category, ready for the next photo.
+    private func reopenCameraIfAsked() {
+        guard let cat = nextPhotoCategory else { return }
+        nextPhotoCategory = nil
+        captureCategory = cat
+        cameraLoop = true
+        Task {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            showCamera = true
+        }
+    }
+
+    @ViewBuilder
+    private func cameraView(_ done: @escaping (UIImage?) -> Void) -> some View {
+        #if DEBUG
+        if DebugLaunch.has("-fakeCamera") {
+            DebugFakeCamera(category: captureCategory ?? "", onDone: done)
+        } else {
+            CameraPicker(onDone: done).ignoresSafeArea()
+        }
+        #else
+        CameraPicker(onDone: done).ignoresSafeArea()
+        #endif
+    }
+
+    private func handleCaptured(_ image: UIImage?, fromCamera: Bool = false) {
+        let loop = cameraLoop
+        cameraLoop = false
+        guard let image, let cat = captureCategory else {
+            captureCategory = nil
+            // Cancel on a camera the loop reopened = done taking photos: back to the checklist.
+            if fromCamera, loop { returnToSection() }
+            return
+        }
         captureCategory = nil
         if let ref = store.addPhoto(inspectionID, section: section, category: cat, image: image) {
             store.toast("Photo captured")
             Task {
                 try? await Task.sleep(nanoseconds: 450_000_000)
-                viewer = ViewerTarget(category: cat, photoID: ref.id)
+                viewer = ViewerTarget(category: cat, photoID: ref.id, fromCamera: fromCamera)
             }
         } else {
             store.toast("Couldn't save that photo")
@@ -328,6 +375,9 @@ struct PhotoMarkupView: View {
     let category: String
     let photoID: UUID
     let onReturnToSection: () -> Void
+    /// Client Nov 30: set when the photo was just taken with the camera. The buttons are then "Done" (save, back to the
+    /// checklist) and "Save & next photo" (save, camera again for the next one) instead of Save markup / Save & return.
+    var onNextPhoto: (() -> Void)? = nil
 
     @State private var image: UIImage?
     @State private var strokes: [MarkStroke] = []
@@ -456,10 +506,20 @@ struct PhotoMarkupView: View {
                     }
                 }
                 HStack(spacing: 10) {
-                    Button { save(); store.toast("Markup saved to photo"); dismiss() } label: { IconLabel("Save markup", icon: "link-my-account") }
-                        .buttonStyle(.vSignal)
-                    Button { save(); dismiss(); onReturnToSection() } label: { IconLabel("Save & return", icon: "save-return-svg") }
-                        .buttonStyle(.vPrimary)
+                    if let onNextPhoto {
+                        Button { save(); dismiss(); onReturnToSection() } label: { IconLabel("Done", icon: "save-return-svg") }
+                            .buttonStyle(.vSignal)
+                            .frame(maxWidth: 124)     // iPhone SE: leaves "Save & next photo" its whole label
+                            .accessibilityHint("Saves the photo and goes back to the checklist")
+                        Button { save(); onNextPhoto(); dismiss() } label: { IconLabel("Save & next photo", icon: "camera") }
+                            .buttonStyle(.vPrimary)
+                            .accessibilityHint("Saves the photo and opens the camera for the next one")
+                    } else {
+                        Button { save(); store.toast("Markup saved to photo"); dismiss() } label: { IconLabel("Save markup", icon: "link-my-account") }
+                            .buttonStyle(.vSignal)
+                        Button { save(); dismiss(); onReturnToSection() } label: { IconLabel("Save & return", icon: "save-return-svg") }
+                            .buttonStyle(.vPrimary)
+                    }
                 }
             }
             .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 18)
@@ -482,7 +542,14 @@ struct PhotoMarkupView: View {
             if DebugFlags.openFlag { DebugFlags.openFlag = false; showFinding = true }
         }
         .sheet(isPresented: $showFinding) {
-            FindingSheet(section: section, initialText: custom.trimmingCharacters(in: .whitespacesAndNewlines), initialQuick: quick) { cat, text, q in
+            // Client Nov 30: a photo that already has a finding opens on it (category, and its comments when the photo has none
+            // typed); the pick changes that finding instead of adding a second one.
+            let existing = store.inspection(inspectionID).flatMap { i in i.existingFinding(section: section, photoID: photoID, item: nil).map { i.findings[$0] } }
+            let typed = custom.trimmingCharacters(in: .whitespacesAndNewlines)
+            let keepOwn = typed.isEmpty && quick == nil && existing != nil
+            FindingSheet(section: section, initialText: keepOwn ? (existing?.custom ?? existing?.text ?? "") : typed,
+                         initialQuick: keepOwn ? existing?.quick.flatMap { $0.isEmpty ? nil : $0 } : quick,
+                         initialCategory: existing?.category) { cat, text, q in
                 store.addFinding(inspectionID, category: cat, custom: text, quick: q, section: section, photo: (category, photoID))
             }
         }

@@ -57,9 +57,16 @@ struct SectionEntryView: View {
                         store.addFinding(inspectionID, category: cat, custom: custom, quick: quick, section: section)
                     }
                 case .concern(let item):
-                    // Client Oct 9: choosing "Concerns" / "Concern" on a Standard / High Detail item opens this.
-                    FindingSheet(section: section, title: "Concern: \(item)",
-                                 subtitle: "Describe the concern for this item and pick a category. It's added to the summary and the report automatically.") { cat, custom, quick in
+                    // Client Oct 9: choosing "Concerns" / "Concern" on a Standard / High Detail item opens this. Client Nov 30:
+                    // an item that already has a finding opens it to change (category, description), not to add a second.
+                    let insp = store.inspection(inspectionID)
+                    let existing = insp?.existingFinding(section: section, photoID: nil, item: item).flatMap { insp?.findings[$0] }
+                    FindingSheet(section: section,
+                                 initialText: existing.map { Self.concernDescription($0, item: item) } ?? "",
+                                 initialQuick: existing?.quick.flatMap { $0.isEmpty ? nil : $0 },
+                                 initialCategory: existing?.category, title: "Concern: \(item)",
+                                 subtitle: existing == nil ? "Describe the concern for this item and pick a category. It's added to the summary and the report automatically."
+                                    : "This item already has a finding. Change its category or description; the summary and the report follow.") { cat, custom, quick in
                         store.addFinding(inspectionID, category: cat, custom: custom, quick: quick, section: section, item: item)
                     }
                 }
@@ -201,6 +208,13 @@ struct SectionEntryView: View {
             .padding(.top, 10)
     }
 
+    /// The description typed for an item's Concern finding: its custom part without the "<item>: " it was saved with.
+    static func concernDescription(_ f: Finding, item: String) -> String {
+        let c = f.custom ?? f.text
+        if c == item { return "" }
+        return c.hasPrefix(item + ": ") ? String(c.dropFirst(item.count + 2)) : c
+    }
+
     /// The answer-keyed items shown for this inspection's depth (forms and notes sections ignore depth).
     private func keyedItems(_ insp: Inspection) -> [KeyedItem] {
         let cat = store.catalog(for: inspectionID)
@@ -211,7 +225,7 @@ struct SectionEntryView: View {
     /// `num` items: digits + one "." (none for `integer`) while typing, at most 2 decimals (or `decimals`), 0 – 99,999 when
     /// entered (counts "Number of …" 0 – 20, Septic "System number" 1 – 99, Radon level 0 – 999.9); a value above
     /// the max shows its error while typing (docs/validation-rules.md "Number limits").
-    /// `airReading` levels: same filter, optional, 0 – 99,999 (a CO reading is often 0 ppm).
+    /// `airReading` levels: same filter, optional, 0 – 99,999 (a CO reading is often 0 ppm), at most the item's `decimals` (v1.28: 3).
     private func valid() -> Bool {
         guard let insp = store.inspection(inspectionID) else { return true }
         // Notes lines are optional free text (length capped while typing): nothing to validate, Save works when blank.
@@ -224,7 +238,7 @@ struct SectionEntryView: View {
         let fields: [(id: String, value: String, rule: FieldRule)] = keyed.compactMap { k in
             switch k.item.kind {
             case .num: return (k.id, answers.text[k.id] ?? "", .opt(.number(.checklistItem(k.item)), k.item.q ?? "Value"))
-            case .airReading: return (k.id, answers.text[k.id] ?? "", .opt(.number(.reading), "\(k.item.code ?? k.item.q ?? "Reading") level"))
+            case .airReading: return (k.id, answers.text[k.id] ?? "", .opt(.number(.airReading(k.item)), "\(k.item.code ?? k.item.q ?? "Reading") level"))
             default: return nil
             }
         }
@@ -672,7 +686,7 @@ struct AirReadingInput: View {
 
     private var levelField: some View {
         VTextField(text: $level, placeholder: unit.isEmpty ? "Level measured" : "Level (\(unit))", keyboard: .decimalPad, bottom: 0,
-                   kind: .number(.reading), fieldID: key, errors: errors, trailing: unit.isEmpty ? nil : unit)
+                   kind: .number(.airReading(item)), fieldID: key, errors: errors, trailing: unit.isEmpty ? nil : unit)
     }
 
     private var ratingCaption: some View {
@@ -815,15 +829,20 @@ struct FindingSheet: View {
     @State private var text: String
     @State private var quick: String?
     @State private var missingDescription = false
+    /// Client Nov 30: the sheet changes an existing finding (a flagged photo or item), so it starts on its category and
+    /// the button says Update.
+    private let updating: Bool
 
-    init(section: String, initialText: String = "", initialQuick: String? = nil, title: String? = nil, subtitle: String? = nil,
-         onAdd: @escaping (Int, String, String?) -> Void) {
+    init(section: String, initialText: String = "", initialQuick: String? = nil, initialCategory: Int? = nil,
+         title: String? = nil, subtitle: String? = nil, onAdd: @escaping (Int, String, String?) -> Void) {
         self.section = section
         if let title { self.title = title }
         if let subtitle { self.subtitle = subtitle }
         self.onAdd = onAdd
         _text = State(initialValue: initialText)
         _quick = State(initialValue: initialQuick)
+        if let initialCategory { _category = State(initialValue: initialCategory) }
+        updating = initialCategory != nil
     }
 
     var body: some View {
@@ -868,7 +887,7 @@ struct FindingSheet: View {
                     .onChange(of: text) { _, t in if !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { missingDescription = false } }
                 HStack(spacing: 10) {
                     Button("Cancel") { dismiss() }.buttonStyle(.vGhost)
-                    Button("Add finding") {
+                    Button(updating ? "Update finding" : "Add finding") {
                         guard quick != nil || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                             missingDescription = true
                             return

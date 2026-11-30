@@ -46,12 +46,18 @@ struct ChecklistCatalog {
             out.items = Self.swappingReplaced(out.items, json: json.items)
             if let mh = out.itemsHigh { out.itemsHigh = Self.swappingReplaced(mh, json: json.itemsHigh ?? []) }
         }
-        guard var known = o.baseItems.map(Set.init) else { return out }
-        // A JSON item renamed since the edit (v1.12 `renamedFrom`) is the same item: not new, and still deleted if the
-        // admin had deleted it under its old label.
-        for it in jsonAll { if let old = it.previousEditKey, known.contains(old) { known.insert(it.editKey) } }
-        out.items = Self.adding(json.items, to: out.items, known: known)
-        if let jh = json.itemsHigh, !jh.isEmpty { out.itemsHigh = Self.adding(jh, to: out.itemsHigh ?? [], known: known) }
+        if var known = o.baseItems.map(Set.init) {
+            // A JSON item renamed since the edit (v1.12 `renamedFrom`) is the same item: not new, and still deleted if the
+            // admin had deleted it under its old label.
+            for it in jsonAll { if let old = it.previousEditKey, known.contains(old) { known.insert(it.editKey) } }
+            out.items = Self.adding(json.items, to: out.items, known: known)
+            if let jh = json.itemsHigh, !jh.isEmpty { out.itemsHigh = Self.adding(jh, to: out.itemsHigh ?? [], known: known) }
+        }
+        // Data v1.28 (client Nov 30): once the list holds a replacing question (the room pages' "Sub floor" block), the old
+        // question it replaces under another sub-header ("Floor" › "Sub Floor") goes; its answer moves with
+        // `SectionAnswers.migratingReplacedQuestions`.
+        out.items = Self.droppingReplaced(out.items, json: json.items)
+        if let mh = out.itemsHigh { out.itemsHigh = Self.droppingReplaced(mh, json: json.itemsHigh ?? []) }
         return out
     }
 
@@ -64,6 +70,22 @@ struct ChecklistCatalog {
     /// typed until a date is picked, an old non-numeric value in a `num` item shows the inline error until corrected.
     static func syncingJSONChanges(_ mine: [ItemDef], json: [ItemDef]) -> [ItemDef] {
         var out = mine
+        // Data v1.28 (client Nov 30): a sub-header the JSON renamed (Plumbing "Leak Detection" → "Leak Detection System",
+        // `Nov30Legacy.headerRenames`) takes the new name in the copy; its answers move with `migratingRenamedHeaders`.
+        for j in json {
+            guard let h = j.header, let old = j.renamedFrom ?? Nov30Legacy.headerRenames[h], old != h,
+                  !out.contains(where: { $0.header == h }), let i = out.firstIndex(where: { $0.header == old }) else { continue }
+            out[i].header = h
+        }
+        // Data v1.28: Walk Ways "Condition" and the "Sub Floor" › "Sub floor" items became multi choice (`Nov30Legacy.singleToMulti`);
+        // a copy still holding them as single choice follows (saved single answers read as one-item lists).
+        let jh = headers(json), oh = headers(out)
+        for (ji, j) in json.enumerated() where j.kind == .multi && Nov30Legacy.singleToMulti.contains("\(jh[ji] ?? "")›\(j.q ?? "")") {
+            for i in out.indices where out[i].header == nil && out[i].q == j.q && oh[i] == jh[ji] && out[i].kind == .single && out[i].typeChangedFrom == nil {
+                out[i].type = "multi"
+                out[i].typeChangedFrom = "single"     // saved with the copy, so an admin's later choice of type is kept
+            }
+        }
         for j in json where j.header == nil {
             if let old = j.renamedFrom, let q = j.q, !out.contains(where: { $0.editKey == j.editKey }),
                let i = out.firstIndex(where: { $0.header == nil && $0.q == old }) {
@@ -111,10 +133,12 @@ struct ChecklistCatalog {
         }
     }
 
-    /// An old item `c` (a v1.13 countChoice with `replaces`) stands in for: a question item (not the combined type itself,
-    /// so an old single-choice "Receptacles" with the same label is still found) whose label is in `replaces`.
+    /// An old item `c` (an item with `replaces`) stands in for: a question item whose label is in `replaces` — for a v1.13
+    /// countChoice any question that isn't the combined type itself (so an old single-choice "Receptacles" with the same
+    /// label is still found); for a v1.28 question (Driveway "Condition", "Sub floor") any question but `c` itself.
     static func isReplaced(_ it: ItemDef, by c: ItemDef) -> Bool {
-        it.header == nil && it.kind != .countChoice && (c.replaces ?? []).contains(it.q ?? "")
+        guard it.header == nil, (c.replaces ?? []).contains(it.q ?? "") else { return false }
+        return c.kind == .countChoice ? it.kind != .countChoice : !(it.kind == c.kind && it.q == c.q)
     }
 
     /// True when `list` still has any item `c` replaces (anywhere in the list: a saved checklist that contains a replaced
@@ -130,14 +154,28 @@ struct ChecklistCatalog {
     static func swappingReplaced(_ mine: [ItemDef], json: [ItemDef]) -> [ItemDef] {
         var out = mine
         let jh = headers(json)
-        for (ji, c) in json.enumerated() where c.kind == .countChoice && !(c.replaces ?? []).isEmpty {
+        for (ji, c) in json.enumerated() where !c.isHeader && !(c.replaces ?? []).isEmpty {
             let h = jh[ji]
             let oh = headers(out)
-            if out.indices.contains(where: { oh[$0] == h && out[$0].kind == .countChoice && out[$0].q == c.q }) { continue }
+            if out.indices.contains(where: { oh[$0] == h && out[$0].kind == c.kind && out[$0].q == c.q }) { continue }
             let olds = out.indices.filter { oh[$0] == h && isReplaced(out[$0], by: c) }
             guard let first = olds.first else { continue }
             out[first] = c
             for i in olds.dropFirst().reversed() { out.remove(at: i) }
+        }
+        return out
+    }
+
+    /// Data v1.28 `replaces` on a question (not a countChoice): when `mine` holds the replacing question under its JSON
+    /// sub-header, the questions it replaces are removed wherever they sit (the room pages' old "Sub Floor" under "Floor").
+    /// A list without the replacing question there (an older company edit, Driveway "Condition" never added) keeps them.
+    static func droppingReplaced(_ mine: [ItemDef], json: [ItemDef]) -> [ItemDef] {
+        var out = mine
+        let jh = headers(json)
+        for (ji, c) in json.enumerated() where !c.isHeader && c.kind != .countChoice && !(c.replaces ?? []).isEmpty {
+            let oh = headers(out)
+            guard out.indices.contains(where: { oh[$0] == jh[ji] && out[$0].kind == c.kind && out[$0].q == c.q }) else { continue }
+            out.removeAll { isReplaced($0, by: c) }
         }
         return out
     }

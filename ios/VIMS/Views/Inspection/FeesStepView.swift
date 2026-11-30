@@ -222,39 +222,44 @@ private struct FeeReadOnlyBox: View {
 
 /// Client Nov 4 (`_timeOfWalkThroughAbout`): a time that starts empty, with no auto-fill, and can be cleared. A compact
 /// DatePicker can't be empty, so the box shows "Not set" and a wheel opens on tap: a sheet on iPhone, a popover on iPad.
+/// Client Nov 30 (v1.28 "Date of walk through"): with `components: .date` the same box holds an optional date
+/// ("yyyy-MM-dd", shown "Dec 1, 2026"); `emptyText` says what blank means ("Inspection date").
 struct OptionalTimeField: View {
     let label: String
     @Binding var value: String
-    /// Where the wheel starts while nothing is set (the inspection's Time).
+    /// Where the wheel starts while nothing is set (the inspection's Time, or its Date).
     var suggested: String = ""
+    var components: DatePickerComponents = .hourAndMinute
+    var emptyText = "Not set"
     @State private var picking = false
     @State private var wheel = Date()
 
-    private static let format = "HH:mm"
+    private var isDate: Bool { components == .date }
+    private var format: String { isDate ? "yyyy-MM-dd" : "HH:mm" }
 
     var body: some View {
-        let shown = Fmt.parse(value, Self.format).map { Fmt.date($0, "h:mm a") }
+        let shown = Fmt.parse(value, format).map { Fmt.date($0, isDate ? "MMM d, yyyy" : "h:mm a") }
         VStack(alignment: .leading, spacing: 7) {
             FieldLabel(text: label)
             FieldBox(focused: false) {
                 HStack(spacing: 6) {
                     Button {
-                        wheel = Fmt.parse(value, Self.format) ?? Fmt.parse(suggested, Self.format) ?? Date()
+                        wheel = Fmt.parse(value, format) ?? Fmt.parse(suggested, format) ?? Date()
                         picking = true
                     } label: {
                         HStack(spacing: 6) {
-                            Text(shown ?? "Not set")
+                            Text(shown ?? emptyText)
                                 .foregroundStyle(shown == nil ? VC.placeholder : VC.ink)
                                 .lineLimit(1).minimumScaleFactor(0.8)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            if shown == nil { ProtoIcon("clock", size: 17).foregroundStyle(VC.ink3) }
+                            if shown == nil { ProtoIcon(isDate ? "calendar" : "clock", size: 17).foregroundStyle(VC.ink3) }
                         }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(label)
-                    .accessibilityValue(shown ?? "Not set")
-                    .accessibilityHint("Opens a time picker")
+                    .accessibilityValue(shown ?? emptyText)
+                    .accessibilityHint(isDate ? "Opens a date picker" : "Opens a time picker")
                     if shown != nil {
                         OptionalFieldClear(label: "Clear \(label)") { value = "" }
                     }
@@ -273,12 +278,12 @@ struct OptionalTimeField: View {
                 Spacer()
                 Text(label).font(VFont.display(16, .bold)).foregroundStyle(VC.ink).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
-                Button("Set") { value = Fmt.date(wheel, Self.format); picking = false }
+                Button("Set") { value = Fmt.date(wheel, format); picking = false }
                     .font(VFont.ui(16, .semibold)).foregroundStyle(VC.brand)
                     .frame(minWidth: 60, minHeight: 44, alignment: .trailing)
             }
             .padding(.horizontal, 16).padding(.top, 8)
-            DatePicker(label, selection: $wheel, displayedComponents: .hourAndMinute)
+            DatePicker(label, selection: $wheel, displayedComponents: components)
                 .labelsHidden()
                 .datePickerStyle(.wheel)
                 .environment(\.locale, Fmt.locale)

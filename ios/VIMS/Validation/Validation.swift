@@ -79,11 +79,12 @@ struct NumberLimits: Equatable {
     static let checklist = NumberLimits(min: 0, max: 99_999, maxDecimals: 2)
     /// Checklist room counts ("Number of kitchens / bathrooms …").
     static let count = NumberLimits(min: 0, max: 20, maxDecimals: 0)
-    /// Indoor Air Quality "Level measured".
+    /// Indoor Air Quality "Level measured" (decimals open; an `airReading` item's `decimals` caps them, `airReading(_:)`).
     static let reading = NumberLimits(min: 0, max: 99_999)
     /// Septic "System number" (v1.9.1: `num`, `integer`).
     static let systemNumber = NumberLimits(min: 1, max: 99, maxDecimals: 0)
-    /// Radon "Measured level (pCi/L)" (v1.9.1: `num`, `decimals: 1`).
+    /// Radon "Measured level (pCi/L)" (v1.9.1: `num`, `decimals: 1`; client Nov 30, v1.28: `decimals: 2`, e.g. 0.25 — the
+    /// item's `decimals` always wins, `checklistItem`).
     static let radonLevel = NumberLimits(min: 0, max: 999.9, maxDecimals: 1)
     /// Company profile > Day-of cancellation fee (%) (client Nov 11, `agreementPrefill._cancellationFeeAbout`): whole number 0 – 100.
     static let percent = NumberLimits(min: 0, max: 100, maxDecimals: 0)
@@ -115,6 +116,14 @@ struct NumberLimits: Equatable {
 
     static func checklistItem(_ item: ItemDef) -> NumberLimits {
         checklistItem(question: item.q, placeholder: item.placeholder, decimals: item.numDecimals)
+    }
+
+    /// An Indoor Air Quality reading's "Level measured": 0 – 99,999, at most the item's `decimals` places (client Nov 30,
+    /// v1.28: 3, e.g. 0.653 ppm); an item without `decimals` leaves them open as before.
+    static func airReading(_ item: ItemDef) -> NumberLimits {
+        var l = reading
+        l.maxDecimals = item.integer == true ? 0 : item.decimals.map { Swift.max(0, $0) }
+        return l
     }
 }
 

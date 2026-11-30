@@ -1205,3 +1205,30 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
   line is skipped. Viewer and PDF draw it like the other form lines. Fees still never appear in the report.
 - **Testing**: `VIMSUITests/Nov13UITests` (`testClientCaseStep4`: surcharge 75, fee 400, Radon 150 → $625.00 and the viewer line; `testEditAgreementShowsLine`); DEBUG
   `-nov13Wizard`, `-nov13Fees`, `-nov13Status` (NOV13TEST lines), `-nov13WritePDF` in `App/DebugNov13.swift`.
+
+### iOS 0.41.0 (43) — client Nov 30 (shared v1.28.0)
+
+- **Checklist changes** come from the data (`_nov30About`, 24 of the 27 items). Saved answers keep reading right (`Data/Nov30Legacy.swift`, applied in
+  `SectionAnswers.migratingLegacy`, so the section screen and the report agree; moves are saved with the next edit, nothing in the stored format changes):
+  - `replaces` on a question (not only countChoice): Driveway "Condition" replaces "Cracked / Buckling" (old Yes / No has no equivalent: kept under its old key, unshown);
+    the room pages' "Sub floor" block replaces the old single "Sub Floor" (an old option becomes a one-item list; old "Possible multiple layers" answers that item Yes).
+  - Single → multi (Walk Ways "Condition", "Sub Floor" › "Sub floor"): an old answer that is still an option already reads as a one-item list; one that isn't
+    ("Some Cracks", "Lifting") is not shown or printed and is kept aside under `<key>#v1.27`.
+  - Plumbing "Leak Detection" → "Leak Detection System": answers keyed by the old header move to the new one (`Nov30Legacy.headerRenames`; a header `renamedFrom` works too).
+  - Removed items (per-page "Overall condition" in High Detail except Outside Utilities / Cooling System, Bedroom "Du-plex", Walk Ways "Sections Missing" /
+    "Any Displacement") stop showing and printing; their answers stay stored.
+  - Company checklist copies: a replaced question is swapped in place under the same header (Driveway) or dropped once the new block is there (Sub Floor); the renamed
+    header and the single → multi items follow (`ChecklistCatalog.syncingJSONChanges` / `swappingReplaced` / `droppingReplaced`).
+- **Decimals**: Radon "Measured level" uses the item's `decimals` (High Detail 2, e.g. 0.25); IAQ readings' level uses `airReading` `decimals` (3, e.g. 0.653) via
+  `NumberLimits.airReading(_:)` (no `decimals` = open, as before).
+- **Date of walk through** (wizard step 1, optional, data-driven like Time of walk through): an optional date box beside the time ("Inspection date" when blank, wheel,
+  clear ×), stored as "yyyy-MM-dd" in `fields` only when set. The agreement's "Time of walk through" blank prints "Dec 1, 2026 2:15 PM" when it isn't the inspection
+  date (`Inspection.walkThroughOtherDate`), the time alone otherwise.
+- **Camera loop**: a photo taken with the camera opens the markup with **Done** (save, back to the checklist) and **Save & next photo** (save, the camera opens again for
+  the same category). Cancel on that reopened camera also goes back to the checklist. Library / Files photos keep Save markup / Save & return.
+- **Summary follows a finding's current category**: flagging a photo (or an item's Concern) that already has a finding changes that finding (category, comments, same
+  place) instead of adding a second one; the sheet opens on its category with "Update finding". Inspections saved before 0.41.0 drop a photo's older findings in another
+  category on load (`Inspection.droppingSupersededPhotoFindings`), so a regenerated report lists it once. A plain "Flag a finding" still adds a new one.
+- **Testing**: `VIMSUITests/Nov30UITests` (camera loop with the DEBUG stand-in camera, walk-through date, re-flag → one Summary entry); DEBUG `-nov30Seed` (an inspection
+  stored the way 0.40.1 stored it; the same seed was run on a 0.40.1 build before the in-place upgrade), `-nov30Status` (NOV30TEST lines), `-fakeCamera` in
+  `App/DebugNov30.swift`.

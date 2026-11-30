@@ -165,7 +165,12 @@ struct AgreementFill: Hashable {
             // Client Nov 4 (`_licenseStateAbout`): the license's state, never the inspection's. Blank stays blank.
             case .licenseState: return t(insp.licenseState)
             case .dateTime: return f.dateTime
-            case .walkThrough: return Fmt.parse(t(insp.walkThroughTime), "HH:mm").map { Fmt.date($0, "h:mm a") } ?? ""
+            // Client Nov 30 (v1.28): the walk-through's date goes before its time when it isn't the inspection date
+            // ("Dec 1, 2026 2:15 PM", or the date alone without a time); blank date = the inspection date, time only.
+            case .walkThrough:
+                let time = Fmt.parse(t(insp.walkThroughTime), "HH:mm").map { Fmt.date($0, "h:mm a") } ?? ""
+                guard let d = insp.walkThroughOtherDate else { return time }
+                return [Fmt.date(d, "MMM d, yyyy"), time].filter { !$0.isEmpty }.joined(separator: " ")
             case .address: return f.fullAddress
             case .units: return units
             case .sqft: return t(insp.field("Total sq ft"))

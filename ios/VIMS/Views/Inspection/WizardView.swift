@@ -560,9 +560,20 @@ private struct EntryList: View {
     private func field(_ e: WizardEntry, bottom: CGFloat) -> some View {
         switch e.type ?? "text" {
         case "date":
-            DateFieldBox(label: e.label, value: text(e.label), format: "yyyy-MM-dd", components: .date, error: errors[e.label], minimumDate: minDate,
-                         required: WizardRules.rule(for: e.label, type: e.type)?.required ?? false).padding(.bottom, bottom)
-                .id(e.label)
+            if e.optional == true {
+                // Client Nov 30 (v1.28 "Date of walk through"): optional, blank = the inspection date; stays out of `fields`
+                // until a date is set, and leaves it again when cleared.
+                OptionalTimeField(label: e.label, value: Binding(
+                    get: { draft.fields[e.label] ?? "" },
+                    set: { draft.fields[e.label] = $0.isEmpty ? nil : $0 }),
+                    suggested: draft.field("Date"), components: .date, emptyText: "Inspection date")
+                    .padding(.bottom, bottom)
+                    .id(e.label)
+            } else {
+                DateFieldBox(label: e.label, value: text(e.label), format: "yyyy-MM-dd", components: .date, error: errors[e.label], minimumDate: minDate,
+                             required: WizardRules.rule(for: e.label, type: e.type)?.required ?? false).padding(.bottom, bottom)
+                    .id(e.label)
+            }
         case "time":
             if e.optional == true {
                 // Stays out of `fields` until a time is set, and leaves it again when cleared.
