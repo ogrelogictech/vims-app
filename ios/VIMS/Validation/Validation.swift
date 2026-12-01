@@ -241,6 +241,14 @@ enum Validator {
 
     static func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+    /// A phone number as typed, shown the standard US way: "3853837776" or "1-385-383-7776" → "(385) 383-7776".
+    /// Anything that isn't a 10-digit US number (an extension, an international number) is shown exactly as typed. Client Dec 1, 2026.
+    static func displayPhone(_ s: String) -> String {
+        var d = s.filter(\.isNumber)
+        if d.count == 11, d.hasPrefix("1") { d.removeFirst() }
+        return d.count == 10 ? formatPhone(d) : trimmed(s)
+    }
+
     static func formatPhone(_ s: String) -> String {
         var d = s.filter(\.isNumber)
         if d.count == 11, d.hasPrefix("1") { d.removeFirst() }

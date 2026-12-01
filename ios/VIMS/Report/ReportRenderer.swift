@@ -293,7 +293,7 @@ struct ReportData {
         data.insuredName = insp.field("insuredName")
         data.policyNumber = insp.field("policyNumber")
         data.yearBuilt = insp.field("Year of construction")
-        data.companyPhone = company.phone
+        data.companyPhone = Validator.displayPhone(company.phone)
         if let rule = cfg.stateRule(insp.state) {
             data.summaryDisclosure = rule.summaryDisclosure ?? ""
             data.summaryDisclosureTitle = "\(cfg.stateName(insp.state) ?? insp.stateCode) disclosure"

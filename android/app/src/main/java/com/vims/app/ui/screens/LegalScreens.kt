@@ -312,7 +312,7 @@ suspend fun emailAgreement(ctx: Context, vm: AppViewModel, fill: com.vims.app.da
     val files = listOf(main) + docFiles.map { it.second }
     val uris = ArrayList(files.map { FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", it) })
     val mimes = files.map { agreementMime(it.extension) }.distinct()
-    val body = com.vims.app.data.AgreementFill.body(fill, c.name, c.phone, docFiles.map { it.first.name }, vm.config.stateName(state))
+    val body = com.vims.app.data.AgreementFill.body(fill, c.name, com.vims.app.util.displayPhone(c.phone), docFiles.map { it.first.name }, vm.config.stateName(state))
     val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
         type = mimes.singleOrNull() ?: "*/*"
         putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)

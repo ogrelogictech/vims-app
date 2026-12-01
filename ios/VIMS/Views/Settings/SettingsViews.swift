@@ -304,7 +304,7 @@ struct CompanyProfileView: View {
         SectionLabel(text: "Company details")
         VStack(spacing: 0) {
             let rows: [(String, String)] = [("Company name", c.name), ("Address", c.address), ("Lead inspector", c.inspectorName),
-                                            ("License #", c.license), ("License state", store.config.stateName(c.licenseState) ?? ""), ("Phone", c.phone), ("Email", c.email), ("Review URL", c.reviewURL),
+                                            ("License #", c.license), ("License state", store.config.stateName(c.licenseState) ?? ""), ("Phone", Validator.displayPhone(c.phone)), ("Email", c.email), ("Review URL", c.reviewURL),
                                             ("Day-of cancellation fee", c.cancellationFeePercent.map { "\($0)%" } ?? "")]
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 VStack(alignment: .leading, spacing: 3) {

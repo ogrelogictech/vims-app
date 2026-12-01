@@ -37,7 +37,7 @@ struct ReportMailDraft: Equatable {
         body += "Please read it carefully and let us know if you have any questions.\n"
         if !company.reviewURL.isEmpty { body += "\nIf you have a moment, we'd appreciate a review: \(company.reviewURL)\n" }
         body += "\nThank you,\n\(company.inspectorName.isEmpty ? company.name : company.inspectorName)\n\(company.name)"
-        if !company.phone.isEmpty { body += "\n\(company.phone)" }
+        if !company.phone.isEmpty { body += "\n\(Validator.displayPhone(company.phone))" }
         // TODO(backend): when a report is emailed, the VIMS server sends the report-quality copy to
         // `platform.activeReportBcc` itself (POST the inspection id + report to the server's report-mail endpoint).
         // Never added to this compose (client Oct 30); until the server send exists, no quality copy is sent.
@@ -59,7 +59,7 @@ struct ReportMailDraft: Equatable {
         body += "Attached is the \(doc.name), provided with your inspection agreement"
         body += insp.address.isEmpty ? ".\n" : " for \(insp.displayAddress).\n"
         body += "\nThank you,\n\(sender.isEmpty ? company.name : sender)\n\(company.name)"
-        if !company.phone.isEmpty { body += "\n\(company.phone)" }
+        if !company.phone.isEmpty { body += "\n\(Validator.displayPhone(company.phone))" }
         return ReportMailDraft(to: validEmails([insp.field("Client email")]), bcc: [], subject: doc.name, body: body,
                                attachmentURL: pdf, attachmentName: pdf.lastPathComponent)
     }
@@ -94,7 +94,7 @@ struct ReportMailDraft: Equatable {
         }
         let name = sender.trimmingCharacters(in: .whitespaces)
         body += "\nThank you,\n\(name.isEmpty ? company.name : name)\n\(company.name)"
-        if !company.phone.isEmpty { body += "\n\(company.phone)" }
+        if !company.phone.isEmpty { body += "\n\(Validator.displayPhone(company.phone))" }
         return body
     }
 

@@ -26,7 +26,25 @@ class Nov30RefinementsTest {
     private fun upgrade(defs: Map<String, SectionDef>, noMerge: Set<String> = emptySet()) = ChecklistEngine.nov30Upgrade(defs, config.sections, legacy, noMerge)
     private fun sigs(items: List<ItemDef>) = ChecklistEngine.keyed(items).map { (k, i) -> (k ?: "H:${i.header}") + "@" + i.type }
 
-    @Test fun data_version() = assertEquals("1.28.1", config.version)
+    @Test fun data_version() = assertEquals("1.28.2", config.version)
+
+    /** v1.28.2 (client Dec 1): Detached Garage gets Garage's Manual operation and loses Romex. */
+    @Test fun detachedGarage_matchesGarageChanges() {
+        val dg = config.sections.first { it.name == "Detached Garage" }.itemsHigh.orEmpty()
+        val qs = dg.map { it.q }
+        val o = qs.indexOf("Opener operational")
+        assertEquals("Manual operation", qs[o + 1])
+        org.junit.Assert.assertFalse(dg.first { it.q == "Wiring type" }.options.orEmpty().contains("Romex"))
+    }
+
+    /** Client Dec 1: the company phone shows as (385) 383-7776; anything else stays as typed. */
+    @Test fun displayPhone_formatsUsNumbers() {
+        assertEquals("(385) 383-7776", com.vims.app.util.displayPhone("3853837776"))
+        assertEquals("(385) 383-7776", com.vims.app.util.displayPhone("1-385-383-7776"))
+        assertEquals("(385) 383-7776", com.vims.app.util.displayPhone("(385) 383-7776"))
+        assertEquals("385-383-7776 ext. 12", com.vims.app.util.displayPhone(" 385-383-7776 ext. 12 "))
+        assertEquals("", com.vims.app.util.displayPhone(""))
+    }
 
     /** v1.28.1: Radon 2 decimals and Indoor Air Quality 3 decimals at Standard depth too. */
     @Test fun standardDepth_decimals() {

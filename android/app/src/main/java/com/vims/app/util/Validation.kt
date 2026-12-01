@@ -282,6 +282,13 @@ private class Grouping(private val format: (String) -> String) : VisualTransform
     }
 }
 
+/** A phone number as typed, shown the standard US way: "3853837776" or "1-385-383-7776" → "(385) 383-7776". Anything that
+ *  isn't a 10-digit US number (an extension, an international number) is shown exactly as typed. Client Dec 1, 2026. */
+fun displayPhone(raw: String): String {
+    val d = raw.filter(Char::isDigit).let { if (it.length == 11 && it.startsWith("1")) it.drop(1) else it }
+    return if (d.length == 10) formatPhone(d) else raw.trim()
+}
+
 /** "8015550134" → "(801) 555-0134" */
 fun formatPhone(d: String): String = when {
     d.isEmpty() -> ""

@@ -2436,8 +2436,8 @@ SEC['Garage'].itemsHigh=[
 ];
 SEC['Garage'].picsHigh=['Front','Roof','Garage Inside #1','Garage Inside #2','Concerns'];
 // Detached Garage shares Garage's lists, incl. the combined Receptacles countChoice item (client Oct 30; shared v1.13.0)
-// Client Nov 30 (shared v1.28.0): 'Manual operation' and the Romex removal are on the attached Garage only; Detached Garage keeps its own list.
-SEC['Detached Garage']=Object.assign({},SEC['Garage'],{itemsHigh:SEC['Garage'].itemsHigh.filter(function(it){ return it.q!=='Manual operation'; }).map(function(it){ return it.q==='Wiring type'&&it.t==='single'?{q:it.q,t:it.t,o:it.o.concat(['Romex'])}:it; })});
+// Client Dec 1 (shared v1.28.2): Detached Garage gets the Garage changes too ('Manual operation', Romex removed), so it shares Garage's list again.
+SEC['Detached Garage']=Object.assign({},SEC['Garage']);
 
 SEC['Attic'].itemsHigh=[
   {q:'Attic',t:'single',o:['None','No Access']},
@@ -5354,7 +5354,7 @@ SEC['Wind Mitigation'].itemsHigh=[
   }
   function inspectorFullName(){ var me=(SUB.inspectors||[]).filter(function(i){return i.owner;})[0]||(SUB.inspectors||[])[0]; return me?me.name:''; }
   function companyName(){ return wizVal('cpname')||'Vision Property Inspections'; }
-  function companyPhone(){ return wizVal('cpphone'); }
+  function companyPhone(){ var v=wizVal('cpphone')||'', d=v.replace(/\D/g,''); if(d.length===11&&d.charAt(0)==='1') d=d.slice(1); return d.length===10 ? '('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6) : v.trim(); }
   // agreementPrefill._cancellationFeeAbout (client Nov 11): optional Company profile > Day-of cancellation fee (%), a whole number 0 to 100. Blank = underscores stay.
   function cancellationFeePct(){ var v=wizVal('cpcancelfee'); return /^\d{1,3}$/.test(v) && +v<=100 ? String(+v) : ''; }
   window.cancelFeeInput=function(e){ var v=e.value.replace(/[^0-9]/g,'').slice(0,3); if(v && +v>100) v='100'; if(v!==e.value) e.value=v; };

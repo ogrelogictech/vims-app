@@ -122,7 +122,7 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
     private fun addrLines(): List<String> {
         val parts = company.address.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         val lines = if (parts.size >= 3) listOf(parts.dropLast(2).joinToString(", "), parts.takeLast(2).joinToString(", ")) else listOf(company.address).filter { it.isNotBlank() }
-        return lines + listOfNotNull(company.email.takeIf { it.isNotBlank() }, company.phone.takeIf { it.isNotBlank() })
+        return lines + listOfNotNull(company.email.takeIf { it.isNotBlank() }, com.vims.app.util.displayPhone(company.phone).takeIf { it.isNotBlank() })
     }
 
     private fun drawLogo(x: Float, top: Float, size: Float) {
@@ -355,7 +355,7 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
             // name, address, phone, email (the client's company block)
             val parts = company.address.split(",").map { it.trim() }.filter { it.isNotEmpty() }
             val addr = if (parts.size >= 3) listOf(parts.dropLast(2).joinToString(", "), parts.takeLast(2).joinToString(", ")) else listOf(company.address).filter { it.isNotBlank() }
-            (addr + listOf(company.phone, company.email).filter { it.isNotBlank() }).forEach {
+            (addr + listOf(com.vims.app.util.displayPhone(company.phone), company.email).filter { it.isNotBlank() }).forEach {
                 ty += pt(9.5f) * 1.42f
                 if (ty <= ir.bottom + pt(6f)) cv.drawText(ellipsize(it, pl, ir.width()), ir.centerX(), ty, pl)
             }
@@ -1229,7 +1229,7 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
         val sel = b.inspection.selections
         val cells = listOf(
             company.inspectorName to "Inspector Signature", "Home Inspector" to "Title", inspectorLicense() to "License Number",
-            Fmt.slash(sel.date) to "Date", company.name to "Company Name", "Home Inspector" to "License Type", company.phone to "Work Phone",
+            Fmt.slash(sel.date) to "Date", company.name to "Company Name", "Home Inspector" to "License Type", com.vims.app.util.displayPhone(company.phone) to "Work Phone",
         )
         val cellW = (CW - 20f - 3 * 14f) / 4
         val h = CERT_H
