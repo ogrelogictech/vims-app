@@ -1232,3 +1232,17 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - **Testing**: `VIMSUITests/Nov30UITests` (camera loop with the DEBUG stand-in camera, walk-through date, re-flag → one Summary entry); DEBUG `-nov30Seed` (an inspection
   stored the way 0.40.1 stored it; the same seed was run on a 0.40.1 build before the in-place upgrade), `-nov30Status` (NOV30TEST lines), `-fakeCamera` in
   `App/DebugNov30.swift`.
+
+### iOS 0.41.2 (45) — report PDF photos compressed for email
+
+- **Why**: Gmail on the client's phone moves an attachment over 25 MB to Google Drive. Report photos were drawn from decoded bitmaps, so
+  `UIGraphicsPDFRenderer` embedded each one as a raw bitmap, Flate-compressed (~1.4 MB a grid photo, 4.3 MB the cover): a High Detail report with 200 photos was 278 MB.
+- **Now** (`ReportPhotoCache` in `Report/ReportRenderer.swift`, used by the cover, the section photo pages and the Texas / 4-Point picture grid): each photo is
+  cut to the part its box shows, scaled to 200 ppi for the box's printed size (cover 240 ppi; never past the stored photo's pixels), encoded as JPEG
+  (quality 0.65, cover 0.8; a photo over 0.3 bytes/pixel is encoded again lower) and drawn from that JPEG data, so the PDF embeds the JPEG itself (DCT).
+  A grid photo is 719×446 px, ~85 KB. Text and lines stay vector; markup is burned into the stored photo and shrinks with it (still legible at 2× zoom).
+  Stored photos are not changed; the JPEGs live only for one render.
+- **Sizes** (High Detail, camera-like test photos stored at ~700 KB each): 50 photos 73.7 MB → 5.1 MB; 200 photos 278.3 MB → 16.4 MB.
+- **Testing**: DEBUG `-pdfSizeTest N [-pdfSizeType TYPE] [-pdfSizeExit]` with `-skipLogin` (seeds N photos once, prints PDFSIZE lines, writes
+  Documents/pdfsize-N.pdf) in `App/DebugPdfSize.swift`; `-reportPhotoPPI`, `-reportPhotoQuality`, `-reportCoverPPI`, `-reportCoverQuality`,
+  `-reportPhotoMaxBPP` try other values in a DEBUG build.

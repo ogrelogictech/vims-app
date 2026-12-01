@@ -1,4 +1,5 @@
 import UIKit
+import ImageIO
 
 // On-device PDF report following report.html: branded cover → property information →
 // beginning notes → per-section data pages (checklist-number order) → photo pages →
@@ -389,6 +390,84 @@ struct FormSectionData {
     }
 }
 
+/// Report photos as small JPEGs (0.41.2, client: a report must email as a normal Gmail attachment, under 25 MB).
+/// Drawing the decoded photo made UIGraphicsPDFRenderer embed it as a raw bitmap (Flate): ~1.5 MB a grid photo and 4 MB
+/// for the cover, so 50 photos came to 74 MB. Each photo is now cut to the part its box shows, scaled to `ppi` for the
+/// box's printed size (never past the stored photo's pixels), JPEG-encoded and drawn from that JPEG data, so the PDF
+/// embeds the JPEG itself (DCT). Markup is already burned into the stored photo, so it shrinks with it. The stored
+/// photos are never changed; the JPEGs live only for one render (both passes of a two-pass report reuse them).
+final class ReportPhotoCache {
+    /// Grid photos: sharp printed, still fine at 2× on a tablet. The cover is one photo, so it gets more.
+    static let ppi: CGFloat = tuned("reportPhotoPPI", 200)
+    static let quality: CGFloat = tuned("reportPhotoQuality", 0.65)
+    static let coverPPI: CGFloat = tuned("reportCoverPPI", 240)
+    static let coverQuality: CGFloat = tuned("reportCoverQuality", 0.8)
+    /// A photo with unusually fine detail (gravel, insulation, a busy markup) is encoded again at lower quality when its
+    /// JPEG passes this many bytes per pixel (~95 KB for a standard-report grid photo), so 200 of them stay under 18 MB.
+    static let maxBytesPerPixel: CGFloat = tuned("reportPhotoMaxBPP", 0.3)
+
+    /// DEBUG: `-reportPhotoPPI 220 -reportPhotoQuality 0.65` (launch arguments) try other values with -pdfSizeTest.
+    private static func tuned(_ key: String, _ value: CGFloat) -> CGFloat {
+        #if DEBUG
+        let v = UserDefaults.standard.double(forKey: key)
+        if v > 0 { return CGFloat(v) }
+        #endif
+        return value
+    }
+
+    private var made: [String: UIImage] = [:]
+
+    /// `url` aspect-filled into a box of `size` points, as a JPEG-backed image of the visible crop (draw it in the box).
+    func image(_ url: URL, fill size: CGSize, ppi: CGFloat = ReportPhotoCache.ppi, quality: CGFloat = ReportPhotoCache.quality) -> UIImage? {
+        guard size.width > 0, size.height > 0 else { return nil }
+        let want = CGSize(width: size.width * ppi / 72, height: size.height * ppi / 72)
+        let key = "\(url.path)#\(Int(want.width))x\(Int(want.height))q\(Int(quality * 100))"
+        if let hit = made[key] { return hit }
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+              let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              var w = (props[kCGImagePropertyPixelWidth] as? NSNumber).map({ CGFloat($0.doubleValue) }),
+              var h = (props[kCGImagePropertyPixelHeight] as? NSNumber).map({ CGFloat($0.doubleValue) }), w > 0, h > 0
+        else { return nil }
+        if let o = (props[kCGImagePropertyOrientation] as? NSNumber)?.intValue, o >= 5 { swap(&w, &h) }   // EXIF 5–8: rotated
+        // Scale that makes the photo cover the box at `ppi`; above 1 the stored photo is smaller, so the box gets fewer
+        // pixels instead of an upscale.
+        let cover = max(want.width / w, want.height / h)
+        let px = CGSize(width: max(1, (want.width / max(cover, 1)).rounded()), height: max(1, (want.height / max(cover, 1)).rounded()))
+        // Decode at the scale the crop needs (ImageIO's downscale), so the crop below is drawn 1:1.
+        let decodeScale = min(cover, 1)
+        let thumbOpts = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: ceil(max(w, h) * decodeScale)
+        ] as CFDictionary
+        guard let decoded = CGImageSourceCreateThumbnailAtIndex(src, 0, thumbOpts) else { return nil }
+        let dw = CGFloat(decoded.width), dh = CGFloat(decoded.height)
+        let fill = max(px.width / dw, px.height / dh)
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = true
+        let crop = UIGraphicsImageRenderer(size: px, format: fmt).image { rc in
+            rc.cgContext.interpolationQuality = .high
+            let sz = CGSize(width: dw * fill, height: dh * fill)
+            UIImage(cgImage: decoded).draw(in: CGRect(x: (px.width - sz.width) / 2, y: (px.height - sz.height) / 2, width: sz.width, height: sz.height))
+        }
+        let cap = Int(px.width * px.height * Self.maxBytesPerPixel)
+        var q = quality
+        var data = crop.jpegData(compressionQuality: q)
+        while let d = data, d.count > cap, q > 0.45 {
+            q -= 0.1
+            data = crop.jpegData(compressionQuality: q)
+        }
+        guard let jpeg = data, let provider = CGDataProvider(data: jpeg as CFData),
+              let cg = CGImage(jpegDataProviderSource: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        let img = UIImage(cgImage: cg)
+        made[key] = img
+        return img
+    }
+}
+
 enum ReportRenderer {
     static let pageSize = CGSize(width: 612, height: 792)
 
@@ -402,11 +481,12 @@ enum ReportRenderer {
         fmt.documentInfo = meta
         var pages = 0
         var formPages: [String: Int] = [:]
+        let photoCache = ReportPhotoCache()
         func draw(total: Int, formTotals: [String: Int] = [:]) -> Data {
             // A fresh renderer per pass: a UIGraphicsPDFRenderer produced empty data when reused.
             let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize), format: fmt)
             return renderer.pdfData { ctx in
-                let w = Writer(ctx: ctx, data: data)
+                let w = Writer(ctx: ctx, data: data, photos: photoCache)
                 w.totalPages = total
                 w.formTotals = formTotals
                 w.cover()
@@ -471,7 +551,11 @@ enum ReportRenderer {
         let line = UIColor(hex: 0xDDE5EE), line2 = UIColor(hex: 0xEEF2F7)
         let brand = UIColor(hex: 0x2F5EC9), brandDeep = UIColor(hex: 0x1E3D94), paper2 = UIColor(hex: 0xF4F7FA)
 
-        init(ctx: UIGraphicsPDFRendererContext, data: ReportData) { self.ctx = ctx; self.d = data }
+        let photoCache: ReportPhotoCache
+
+        init(ctx: UIGraphicsPDFRendererContext, data: ReportData, photos: ReportPhotoCache = ReportPhotoCache()) {
+            self.ctx = ctx; self.d = data; self.photoCache = photos
+        }
 
         var cg: CGContext { ctx.cgContext }
 
@@ -523,25 +607,11 @@ enum ReportRenderer {
             cg.restoreGState()
         }
 
-        func image(_ img: UIImage, fill r: CGRect, radius: CGFloat = 0) {
-            cg.saveGState()
-            UIBezierPath(roundedRect: r, cornerRadius: radius).addClip()
-            let s = img.size
-            let scale = max(r.width / max(s.width, 1), r.height / max(s.height, 1))
-            let sz = CGSize(width: s.width * scale, height: s.height * scale)
-            img.draw(in: CGRect(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2, width: sz.width, height: sz.height))
-            cg.restoreGState()
-        }
-
         func image(_ img: UIImage, fit r: CGRect) {
             let s = img.size
             let scale = min(r.width / max(s.width, 1), r.height / max(s.height, 1))
             let sz = CGSize(width: s.width * scale, height: s.height * scale)
             img.draw(in: CGRect(x: r.midX - sz.width / 2, y: r.midY - sz.height / 2, width: sz.width, height: sz.height))
-        }
-
-        func loadImage(_ url: URL, maxPixel: CGFloat = 1400) -> UIImage? {
-            ImageTools.downsample(url, maxPixel: maxPixel)
         }
 
         /// Company logo, or an initials badge on the brand color when none was uploaded.
@@ -810,9 +880,10 @@ enum ReportRenderer {
             // property photo: aspect-fill and clipped; the box gives way when a long footer (Oregon notice) needs the room
             var pb = rect(L.photoBox.rect)
             if pb.maxY > footY - 5 { pb.size.height = max(footY - 5 - pb.minY, pb.height * 0.6) }
-            if let photo = d.coverPhoto.flatMap({ loadImage($0, maxPixel: 1800) }) {
+            if let url = d.coverPhoto,
+               let photo = photoCache.image(url, fill: pb.size, ppi: ReportPhotoCache.coverPPI, quality: ReportPhotoCache.coverQuality) {
                 fill(pb, .white)
-                image(photo, fill: pb)
+                photo.draw(in: pb)
             } else {
                 text("Picture of\nProperty.", times(9), .black, x: box.minX + 4, y: pb.minY + 1, w: pb.minX - box.minX - 8, lineSpacing: 0)
             }
@@ -1119,10 +1190,11 @@ enum ReportRenderer {
                 let x = m + CGFloat(col) * (cw + gap)
                 let r = CGRect(x: x, y: y, width: cw, height: cardH)
                 fill(r, .white, radius: 6)
-                if let img = loadImage(p.url, maxPixel: 900) {
+                let box = CGRect(x: x, y: y, width: cw, height: ih)
+                if let img = photoCache.image(p.url, fill: box.size) {
                     cg.saveGState()
-                    UIBezierPath(roundedRect: CGRect(x: x, y: y, width: cw, height: ih), byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: 6, height: 6)).addClip()
-                    image(img, fill: CGRect(x: x, y: y, width: cw, height: ih))
+                    UIBezierPath(roundedRect: box, byRoundingCorners: [.topLeft, .topRight], cornerRadii: CGSize(width: 6, height: 6)).addClip()
+                    img.draw(in: box)
                     cg.restoreGState()
                 } else {
                     fill(CGRect(x: x, y: y, width: cw, height: ih), paper2)

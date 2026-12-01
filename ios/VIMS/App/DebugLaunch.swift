@@ -126,6 +126,8 @@ struct DebugDisplayScale: ViewModifier {
 ///   -nov11Zero / -nov11Fee N|clear / -nov11Status  client Nov 11 checks, see DebugNov11.swift
 ///   -nov13Wizard / -nov13Fees / -nov13Status / -nov13WritePDF  client Nov 13 checks, see DebugNov13.swift
 ///   -nov30Seed / -nov30Status / -fakeCamera  client Nov 30 checks, see DebugNov30.swift
+///   -pdfSizeTest N [-pdfSizeType TYPE]  with -skipLogin: seed N camera-like photos and print the report PDF size
+///                              (PDFSIZE lines), see DebugPdfSize.swift
 ///   -ownAgreement NAME         use bundled NAME.pdf as the company's own uploaded agreement (same path as Upload your own)
 ///   -useVimsAgreement          revert the company to the VIMS agreement
 ///   -editedAgreement           give the company an edited copy of the VIMS agreement (same path as Edit → Save)
@@ -955,6 +957,7 @@ enum DebugLaunch {
         }
         if let v = value("-wizState") { DebugFlags.wizardStates = v.split(separator: ",").map(String.init) }
         if has("-mailSelfTest") { mailSelfTest(store) }
+        if has("-pdfSizeTest") { pdfSizeTest(store) }
         guard let screen else { return }
         if ["login", "signup", "forgot", "join", "signupEula"].contains(screen), store.session != nil {
             let v = DebugFlags.validate
