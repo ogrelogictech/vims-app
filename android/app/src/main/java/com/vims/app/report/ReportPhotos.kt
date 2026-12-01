@@ -15,7 +15,8 @@ import java.io.FileOutputStream
 data class ReportPhotoQuality(
     /** Report photo boxes (section photo pages, Texas / 4-Point picture pages). */
     val dpi: Int = 200,
-    val jpegQuality: Int = 80,
+    /** 75 (not 80): 14.6 MB instead of 16.6 MB for 200 test photos, headroom for busy real photos (foliage, gravel). */
+    val jpegQuality: Int = 75,
     /** The one cover photo gets a little more. */
     val coverDpi: Int = 220,
     val coverJpegQuality: Int = 85,
