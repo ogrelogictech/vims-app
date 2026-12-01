@@ -44,7 +44,11 @@ data class ReportOutput(val file: File, val pages: Int)
  * Layout is authored in report.html's CSS pixel space (850 × 1100 per US Letter page) and scaled to points.
  * (The invoice page in report.html belongs to the client-payment add-on and is not part of Phase 1.)
  */
-class ReportPdfGenerator(private val context: Context, private val config: ChecklistConfig, private val repo: VimsRepository) {
+class ReportPdfGenerator(
+    private val context: Context, private val config: ChecklistConfig, private val repo: VimsRepository,
+    /** Client Dec 1: photo copies in the PDF are JPEGs at print resolution so a 200-photo report emails under 25 MB. */
+    private val photoQuality: ReportPhotoQuality = ReportPhotoQuality(),
+) {
 
     private companion object {
         const val PW = 850f; const val PH = 1100f; const val SCALE = 612f / 850f
@@ -250,22 +254,54 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
         layoutKind = config.reportLayout(bundle.inspection.selections.inspType)
         // Company logo from Company profile; without one, an initials badge is drawn (same fallback as in the app).
         logo = company.logoFile?.let { BitmapFactory.decodeFile(File(context.filesDir, it).path) }
-        // Texas / 4-Point "Page X of Y", and form sections' "Page X of N" (Wind Mitigation), are known after a first pass.
-        if (layoutKind != ChecklistConfig.LAYOUT_STANDARD || hasFormSections()) { render(); totalPages = pageNo; doc.close() }
-        render()
-
         val dir = File(repo.inspectionDir(bundle.id), "report").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val safe = bundle.inspection.selections.street.ifBlank { "Inspection" }.replace(Regex("[^A-Za-z0-9]+"), "-").trim('-')
         val out = File(dir, "VIMS-Report-$safe.pdf")
-        FileOutputStream(out).use { doc.writeTo(it) }
-        doc.close()
+        val ph = ReportPhotos(context.cacheDir, photoQuality)
+        photos = ph
+        try {
+            renderAll()
+            // Skia's PDF has a placeholder in each photo box; the JPEGs go in while copying it to the report file.
+            val raw = File(context.cacheDir, "report-photos/raw-${System.nanoTime()}.pdf")
+            try {
+                FileOutputStream(raw).use { doc.writeTo(it) }
+                doc.close()
+                val done = FileOutputStream(out).use { o -> raw.inputStream().use { PdfJpegSwap.rewrite(it, o) { id -> ph.image(id) } } }
+                if (done != ph.drawn) throw PdfJpegSwap.PdfFormatException("${done.size} of ${ph.drawn.size} photos placed")
+            } catch (e: Exception) {
+                // Never a report with blank photo boxes: draw the (scaled) photos straight into the PDF instead (larger file).
+                android.util.Log.w("VIMS-Report", "JPEG photos not placed (${e.message}); drawing them directly", e)
+                runCatching { doc.close() }
+                ph.direct = true
+                renderAll()
+                FileOutputStream(out).use { doc.writeTo(it) }
+                doc.close()
+            } finally { raw.delete() }
+        } finally { ph.close() }
         return ReportOutput(out, pageNo)
+    }
+
+    private lateinit var photos: ReportPhotos
+
+    private fun renderAll() {
+        // Texas / 4-Point "Page X of Y", and form sections' "Page X of N" (Wind Mitigation), are known after a first pass.
+        if (layoutKind != ChecklistConfig.LAYOUT_STANDARD || hasFormSections()) { render(); totalPages = pageNo; doc.close() }
+        render()
+    }
+
+    /** Draws a report photo center-cropped into [r] (canvas units, 100 per inch). False when the photo can't be read. */
+    private fun drawPhoto(p: Photo, r: RectF, cover: Boolean = false): Boolean {
+        val bmp = photos.bitmapFor(repo.photoFile(p), r.width() / 100f, r.height() / 100f, cover) ?: return false
+        cv.drawBitmap(bmp, null, r, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        bmp.recycle()
+        return true
     }
 
     /** Page order per `reportLayouts` in vims-checklists.json. */
     private fun render() {
         doc = PdfDocument(); pageNo = 0; page = null; pageHeader = { runningHeader() }
+        photos.beginPass()
         cover()
         when (layoutKind) {
             ChecklistConfig.LAYOUT_TEXAS -> {
@@ -453,10 +489,10 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
 
         // property photo (center-crop, clipped); without one, the empty box with the client's "Picture of Property." label
         val pr = RectF(pr0.left, maxOf(pr0.top, inspBase + fs * .3f + inch(.2f)), pr0.right, minOf(pr0.bottom, footTop - inch(.08f)))
-        val photo = coverPhoto()
+        val photo = coverPhoto()?.let { photos.bitmapFor(repo.photoFile(it), pr.width() / 100f, pr.height() / 100f, cover = true) }
         if (photo != null) {
             cv.drawRect(pr, fill(Color.WHITE))
-            cv.save(); cv.clipRect(pr); drawCover(photo, pr); cv.restore()
+            cv.save(); cv.clipRect(pr); cv.drawBitmap(photo, null, pr, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)); cv.restore()
             photo.recycle()
         } else {
             val lab = layout("Picture of\nProperty.", tp(serif, pt(8.5f), Color.BLACK), pr.left - box.left - inch(.1f))
@@ -529,30 +565,12 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
 
     private fun inspectorLicense(): String = b.inspection.selections.license.ifBlank { company.license }
 
-    private fun coverPhoto(): Bitmap? {
+    private fun coverPhoto(): Photo? {
         val photos = b.photos
         val pick = photos.firstOrNull { baseName(it.section) == "Exterior Walls" && it.category.startsWith("Front") }
             ?: photos.firstOrNull { baseName(it.section) == "Landscaping" && it.category.startsWith("Front") }
             ?: photos.firstOrNull { it.flag == 0 } ?: photos.firstOrNull()
-        return pick?.let { loadBitmap(it, 1400) }
-    }
-
-    private fun loadBitmap(p: Photo, max: Int): Bitmap? {
-        val f = repo.photoFile(p)
-        if (!f.exists()) return null
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(f.path, o)
-        var s = 1
-        while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= max) s *= 2
-        return BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = s })
-    }
-
-    /** Center-crop a bitmap into a rect (`object-fit: cover`). */
-    private fun drawCover(bmp: Bitmap, r: RectF) {
-        val sr = r.width() / r.height(); val br = bmp.width.toFloat() / bmp.height
-        val src = if (br > sr) { val w = bmp.height * sr; android.graphics.Rect(((bmp.width - w) / 2).toInt(), 0, ((bmp.width + w) / 2).toInt(), bmp.height) }
-        else { val h = bmp.width / sr; android.graphics.Rect(0, ((bmp.height - h) / 2).toInt(), bmp.width, ((bmp.height + h) / 2).toInt()) }
-        cv.drawBitmap(bmp, src, r, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        return pick
     }
 
     private fun propertyInfo() {
@@ -804,9 +822,8 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
                 val card = RectF(x, y, x + colW, y + h)
                 val clip = Path().apply { addRoundRect(card, 8f, 8f, Path.Direction.CW) }
                 cv.save(); cv.clipPath(clip)
-                val bmp = loadBitmap(p, 900)
                 val ir = RectF(x, y, x + colW, y + imgH)
-                if (bmp != null) { drawCover(bmp, ir); bmp.recycle() } else cv.drawRect(ir, fill(LINE))
+                if (!drawPhoto(p, ir)) cv.drawRect(ir, fill(LINE))
                 cv.restore()
                 cv.drawRoundRect(card, 8f, 8f, stroke(LINE, 1f))
                 if (p.flag > 0) {
@@ -1097,8 +1114,7 @@ class ReportPdfGenerator(private val context: Context, private val config: Check
                     val card = RectF(x, y, x + colW, y + h)
                     cv.save(); cv.clipPath(Path().apply { addRoundRect(card, 8f, 8f, Path.Direction.CW) })
                     val ir = RectF(x, y, x + colW, y + imgH)
-                    val bmp = loadBitmap(p, 700)
-                    if (bmp != null) { drawCover(bmp, ir); bmp.recycle() } else cv.drawRect(ir, fill(LINE))
+                    if (!drawPhoto(p, ir)) cv.drawRect(ir, fill(LINE))
                     cv.restore()
                     cv.drawRoundRect(card, 8f, 8f, stroke(LINE, 1f))
                     if (p.flag > 0) {
