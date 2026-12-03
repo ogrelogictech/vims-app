@@ -107,6 +107,11 @@
 
   .li{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:11px}
   .li .q{font-size:14.5px;font-weight:600;color:var(--ink);margin-bottom:11px}
+  /* shared v1.29.0 itemTypes.note (client Dec 2): short muted help line under the question, above the input */
+  .li .qnote{font-size:12.5px;line-height:1.4;color:var(--ink-3);margin:-7px 0 10px}
+  /* shared v1.29.0 itemTypes.warnOptions (client Dec 2): red warning triangle at the right inside the option button (white fill keeps it clear on a selected chip) */
+  .warnmark{width:18px;height:18px;flex:0 0 18px;margin-left:7px;margin-right:-3px;color:#c62828;vertical-align:middle}
+  .opt .warnmark{width:15px;height:15px;flex-basis:15px;margin:0 2px 0 4px}
   /* countChoice (client Oct 30, shared v1.13.0): None alone on row 1; each count option = button left + "# of receptacles" box right */
   .ccgrid{display:flex;flex-direction:column;gap:9px}
   .ccrow{display:flex;align-items:center;gap:10px;min-width:0}
@@ -1061,7 +1066,7 @@
     ]},
     'Electrical':{icon:'bolt',pics:['Main Panel','Sub Panel','Meter','Concerns'],items:[
       {q:'Service size',t:'single',o:['100A','150A','200A','Unknown']},
-      {q:'Panel brand',t:'multi',o:['Square D','Eaton','Siemens','GE','FPE ⚠','Zinsco ⚠']},
+      {q:'Panel brand',t:'multi',o:['Square D','Eaton','Siemens','GE','Federal Pacific','Zinsco/GTE'],warn:['Square D','Challenger','Zinsco/GTE','Federal Pacific','Stab-Lok','Pushmatic']},
       {q:'Breakers',t:'single',o:['Labeled','Unlabeled','Double-tapped','Damage']},
       {q:'Wiring type',t:'multi',o:['Copper','Aluminum ⚠','Knob & tube ⚠','NM/Romex']},
       {q:'Grounding',t:'single',o:['Present','Not visible','Missing']},
@@ -1181,7 +1186,7 @@
   Object.assign(SEC,{
     'Landscaping':{pics:['Front Yard','Left Side Yard','Right Side Yard','Back Yard 1','Back Yard 2','Fence','Driveway','Any Debris','Retaining Wall','Concerns'],items:L(['Fence Type','Front Gate','Other Gate','Grading','Landscaping','Vegetation','Water Feature','Brush Fire Defensible Space','Surface Drainage','Wall','Retaining Wall','Driveway','Walk Ways','Bushes','Trees','Electrical Receptacles','Sprinkler System'])},
     'Exterior Walls':{pics:['Front','Left Side','Right Side','Back','Chimney','Concerns'],items:L(['Siding Material','Soffits','Trim','Rain Gutters','Water Down Spouts','Windows','Lintels','Concrete Sidewalk','Front Steps','Front Porch','Doorbell','Exterior Doors','Chimney','Foundation Type','Exterior Foundation','Dryer Exhaust Vent','Hose Bib(s)','Lighting','Electrical Receptacles','Mail Box'])},
-    'Roof':{pics:['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'],items:[{q:'Did the inspector walk the roof?',t:'single',o:['Yes','No']},{q:'Reason (if not walked)',t:'single',o:['Too tall / steep','Heat unsafe','Snow covered','Raining','Windy']}].concat(L(['Roof Type','Roof Material','Parapet','Saddles Condition','Roof Install Workmanship','Roof Age','Chimney','Cricket in Place','Roof Penetrations','Roof Vents','Sky Light','Roof Flashing','Ice Dam Potential Areas','Fascia','Dormer(s)','Tree in Contact','Moss / Mold or Mildew','Swamp Cooler','Solar Panels']))},
+    'Roof':{pics:['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'],items:[{q:'Did the inspector walk the roof?',t:'single',o:['Yes','No']},{q:'Reason (if not walked)',t:'single',o:['Too tall / steep','Heat unsafe','Snow covered','Raining','Windy','Build restrictions']}].concat(L(['Roof Type','Roof Material','Roof Install Workmanship','Roof Age','Parapet','Saddles Condition','Chimney','Cricket in Place','Roof Penetrations','Roof Vents','Sky Light','Roof Flashing','Ice Dam Potential Areas','Fascia','Dormer(s)','Tree in Contact','Moss / Mold or Mildew','Swamp Cooler','Solar Panels']))},
     'Chimney':{pics:['Chimney','Crown','Flue & Lining','Mantle','Firebox','Damper'],items:[
       {q:'Material (outside)',t:'single',o:['Metal','Masonry','Stone','Enclosed']},
       {q:'Chimney is plumb',t:'single',o:['Yes','No']},{q:'Properly attached to structure',t:'single',o:['Yes','No']},
@@ -1232,7 +1237,7 @@
       {q:'Wires with broken / stripped insulation',t:'single',o:['Yes','No']},
       {q:'Any charred / cracking areas',t:'single',o:['Yes','No']},
       {q:'Amp load',t:'single',o:['60','100','150','200','200+','Not visible']},
-      {q:'Panel brand',t:'multi',o:['Square D','Cutler Hammer','Eaton','Siemens','GE','Murray','Zinsco ⚠','Federal Pacific ⚠','Pushmatic','Other']},
+      {q:'Panel brand',t:'multi',o:['Square D','Cutler Hammer','Challenger','Eaton','Siemens','GE','Murray','Zinsco/GTE','Federal Pacific','Stab-Lok','Pushmatic','Other'],warn:['Square D','Challenger','Zinsco/GTE','Federal Pacific','Stab-Lok','Pushmatic']},
       {q:'Panel recalled',t:'single',o:['Yes','No','Unknown']},
       {q:'Alarms',t:'multi',o:['Smoke alarm','CO alarm']}
     ]},
@@ -1917,19 +1922,19 @@ SEC['Outbuilding – Car Port'].itemsHigh=[
 SEC['Roof'].picsHigh=['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'];
 SEC['Roof'].itemsHigh=[
   {q:'Did the Inspector walk the roof',t:'single',o:['Yes','No']},
-  {q:'If not walked, reason',t:'multi',o:['To Tall/High/Steep','Heat','Unsafe','Snow Covered','Raining','Windy']},
+  {q:'If not walked, reason',t:'multi',o:['To Tall/High/Steep','Heat','Unsafe','Snow Covered','Raining','Windy','Build Restrictions']},
   {q:'Roof Type',t:'single',o:['Gable','Hip','A-Frame','Low Slop/Flat','Mansard']},
   {q:'Roof Material',t:'single',o:['Asphalt Shingles','Architectural Shingles','Metal','Membrane','Ceramic Tile','Stone Tiles','Tar & Gravel','Fiber Glass']},
   {q:'Roof condition',t:'multi',o:['Like New','Good','Showing Age','Lifting Shingles','Granule Loss','Cracked','Missing Shingles','Damage','Signs of leaks']},
   {q:'No. Layers',t:'single',o:['1','2','More']},
+  {q:'Roof Install Workmanship',t:'single',o:['Excellent','Standard','Sloppy','Poor']},
+  {q:'Roof Age',t:'single',o:['0 to 5 Years','5 to 10 Years','11 to 17 Years','18 to 25 Years','25+ Years']},
+  {q:'Remaining life estimate',t:'single',o:['Replace Now','3 to 5 Years','8 to 10 Years','12 to 15 years','16 to 20 Years','21+ Years']},
   {h:'Parapet'},
   {q:'Parapet',t:'single',o:['None','Present']},
   {q:'Parapet Height',t:'num',ph:'height'},
   {q:'Parapet Material',t:'single',o:['Concrete','Brick','Wood Frame']},
   {q:'Saddles Condition',t:'single',o:['None','Straight','Flat','Braided/Overlapped','Could not see']},
-  {q:'Roof Install Workmanship',t:'single',o:['Excellent','Standard','Sloppy','Poor']},
-  {q:'Roof Age',t:'single',o:['0 to 5 Years','5 to 10 Years','11 to 17 Years','18 to 25 Years','25+ Years']},
-  {q:'Remaining life estimate',t:'single',o:['Replace Now','3 to 5 Years','8 to 10 Years','12 to 15 years','16 to 20 Years','21+ Years']},
   {h:'Chimney'},
   {q:'Chimney',t:'single',o:['None','Brick','Metal','Ceramic/Clay','Stucco']},
   {q:'Dimensions at roof',t:'text',ph:'e.g. 3 X 3'},
@@ -2452,7 +2457,9 @@ SEC['Attic'].itemsHigh=[
   {q:'Fire break correct between sections',t:'single',o:['Yes','No']},
   {q:'Access structure',t:'single',o:['Ply Wood/OSB','2" Boards']},
   {h:'Roof Sheathing'},
-  {q:'Roof sheathing',t:'multi',o:['Intact','Visible Cracks','Separation','Water Damage','Fire Damage']},
+  {q:'Sheathing type',t:'multi',o:['Ply-Wood','OSB','RBS','ZIP']},
+  {h:'Roof Sheathing Condition'},
+  {q:'Roof sheathing condition',t:'multi',o:['Intact','Visible Cracks','Separation','Water Damage','Fire Damage']},
   {h:'Plumbing Vents'},
   {q:'Plumbing vents',t:'multi',o:['Correct alignment','Secure to sheathing','Secure through roof']},
   {h:'Trusses'},
@@ -2593,9 +2600,9 @@ SEC['Bathroom'].itemsHigh=[
   {q:'Any Water Damage',t:'single',o:['Yes','No']},
   {q:'Any Soft Areas',t:'single',o:['Yes','No']},
   {h:'Moisture Readings'},
-  {q:'Wall near Sink',t:'num',ph:'reading'},
-  {q:'Wall behind Toilet',t:'num',ph:'reading'},
-  {q:'Wall around Shower',t:'num',ph:'reading'},
+  {q:'Wall near Sink',t:'num',ph:'reading',note:'14% or less is considered dry.'},
+  {q:'Wall behind Toilet',t:'num',ph:'reading',note:'14% or less is considered dry.'},
+  {q:'Wall around Shower',t:'num',ph:'reading',note:'14% or less is considered dry.'},
   {h:'Windows'},
   {q:'Windows',t:'single',o:['None','Wood','Metal','Vinyl']},
   {q:'Installed & Sealed Properly',t:'single',o:['Yes','No']},
@@ -3225,7 +3232,7 @@ SEC['Family Room'].itemsHigh=[
   {h:'Sink'},
   {q:'Faucet Functional',t:'single',o:['Yes','No']},
   {q:'Faucet Leaking',t:'single',o:['Yes','No']},
-  {q:'Moisture reading around sink (%)',t:'num',ph:'percent'},
+  {q:'Moisture reading around sink (%)',t:'num',ph:'percent',note:'14% or less is considered dry.'},
   {q:'Mold',t:'single',o:['None Observed','Possibly Present']},
   {q:'Water Pressure',t:'single',o:['Good','Low']},
   {q:'Drain',t:'single',o:['Strong','Slow','Gargling']},
@@ -3338,7 +3345,7 @@ SEC['Kitchen'].itemsHigh=[
   {h:'Sink'},
   {q:'Faucet functional',t:'single',o:['Yes','No']},
   {q:'Faucet leaking',t:'single',o:['Yes','No']},
-  {q:'Moisture reading around sink (%)',t:'num',ph:'e.g. 12'},
+  {q:'Moisture reading around sink (%)',t:'num',ph:'e.g. 12',note:'14% or less is considered dry.'},
   {q:'Mold',t:'single',o:['None Observed','Possibly Present']},
   {q:'Water pressure',t:'single',o:['Good','Low']},
   {q:'Drain',t:'single',o:['Strong','Slow','Gargling']},
@@ -3554,7 +3561,7 @@ SEC['Laundry Room'].itemsHigh=[
   {q:'Drain',t:'single',o:['Strong','Slow','Gargling']},
   {q:'Damaged',t:'single',o:['Yes','No']},
   {q:'Mold',t:'single',o:['None Observed','Possibly Present']},
-  {q:'Moisture reading around sink (%)',t:'num',ph:'e.g. 12'},
+  {q:'Moisture reading around sink (%)',t:'num',ph:'e.g. 12',note:'14% or less is considered dry.'},
   {q:'Water temperature (degrees)',t:'num',ph:'e.g. 120'},
   {h:'Plumbing'},
   {q:'Plumbing dry',t:'single',o:['Yes','No']},
@@ -3784,7 +3791,7 @@ SEC['Electrical'].itemsHigh=[
   {q:'Sections and rooms on separate breakers',t:'single',o:['Yes','No']},
   {q:'Breaker slots identified',t:'single',o:['Yes','No']},
   {q:'Amp load',t:'single',o:['60','100','150','200','200+','Listing not visible']},
-  {q:'Brand of panel',t:'single',o:['Square D','Cutler Hammer','Challenger','Bryant','Leviton','Eaton','Siemens','Sylvania','GE','Murray','Westinghouse','Zinsco','Federal Pacific','Bulldog','Pushmatic','Fused','Other']},
+  {q:'Brand of panel',t:'single',o:['Square D','Cutler Hammer','Challenger','Bryant','Leviton','Eaton','Siemens','Sylvania','GE','Murray','Westinghouse','Zinsco/GTE','Federal Pacific','Stab-Lok','Bulldog','Pushmatic','Fused','Other'],warn:['Square D','Challenger','Zinsco/GTE','Federal Pacific','Stab-Lok','Pushmatic']},
   {q:'Other brand',t:'text',ph:'brand'},
   {q:'Age of panel',t:'text',ph:'age'},
   {q:'Panel recalled',t:'single',o:['Yes','No','Unknown']},
@@ -4490,6 +4497,15 @@ SEC['Wind Mitigation'].itemsHigh=[
     go('s-section');
     if(isNotesSec(name)) document.querySelectorAll('#sectionbody .nltxt').forEach(nlGrow); // size the lines once visible
   };
+  // Shared v1.29.0 itemTypes.warnOptions (client Dec 2, permanent recall): options listed in an item's `warn` show this mark at the
+  // right-hand side of their button. Drawn here (red-outlined triangle, red lightning bolt), no image asset. Labeled by aria-label only:
+  // an SVG <title> would leak into the chip's textContent, which the chip handlers read.
+  var WARN_SVG='<svg class="warnmark" viewBox="0 0 24 24" role="img" aria-label="Recall warning" focusable="false"><path d="M12 2.8 22.3 20.6H1.7Z" fill="#fff" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M13.4 8.2 8.8 14.3h2.9l-1.1 4.3 4.7-6.1h-3z" fill="currentColor"/></svg>';
+  function warnMark(it,op){ return (it.warn&&it.warn.indexOf(op)>=0)?WARN_SVG:''; }
+  // Shared v1.29.0 itemTypes.note (client Dec 2): help line under the question, above the input (moisture readings: '14% or less is considered dry.').
+  var qnSeq=0;
+  // Prototype keeps no saved checklist answers, so optionRenames ('Zinsco' -> 'Zinsco/GTE') and renamedFrom ('Roof sheathing' ->
+  // 'Roof sheathing condition') have nothing to carry over here; the native apps apply them from shared/data.
   function renderSectionBody(name){
     var s=SEC[baseName(name)]||{items:[]};
     if(s.notes){ renderNotesBody(name,s); return; }
@@ -4510,7 +4526,7 @@ SEC['Wind Mitigation'].itemsHigh=[
       var items = useHigh ? s.itemsHigh : (s.items||[]);
       items.forEach(function(it){
         if(it.h){ h+='<div class="lihead">'+ico('list')+it.h+'</div>'; return; }
-        if(it.t==='num'||it.t==='text'||it.t==='date'||it.t==='time'){ var itype=it.t==='date'?'date':it.t==='time'?'time':'text'; var extra=it.t==='num'?(it.int?'inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')" ':'inputmode="decimal" oninput="numDec(this,'+(it.dec||2)+')" '):''; var ph=(it.t==='date'||it.t==='time')?'':'placeholder="'+(it.ph||'Enter a value')+'" '; h+='<div class="li"><div class="q">'+it.q+'</div><input class="txt" type="'+itype+'" '+extra+ph+'></div>'; return; }
+        if(it.t==='num'||it.t==='text'||it.t==='date'||it.t==='time'){ var itype=it.t==='date'?'date':it.t==='time'?'time':'text'; var extra=it.t==='num'?(it.int?'inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')" ':'inputmode="decimal" oninput="numDec(this,'+(it.dec||2)+')" '):''; var ph=(it.t==='date'||it.t==='time')?'':'placeholder="'+(it.ph||'Enter a value')+'" '; var nid=it.note?'qn'+(++qnSeq):''; h+='<div class="li"><div class="q">'+it.q+'</div>'+(nid?'<p class="qnote" id="'+nid+'">'+it.note+'</p>':'')+'<input class="txt" type="'+itype+'" '+extra+ph+(nid?'aria-describedby="'+nid+'" ':'')+'></div>'; return; }
         if(it.t==='air'){ h+='<div class="li air" data-q="'+String(it.q).replace(/"/g,'&quot;')+'"><div class="q">'+it.q+'</div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="txt" style="flex:0 0 150px;min-height:42px" inputmode="decimal" oninput="numDec(this,'+(it.dec||2)+')" placeholder="Level ('+it.unit+')" aria-label="Level measured, '+it.unit+'"><div class="chips" data-single style="margin:0">'; it.o.forEach(function(op){ h+='<button class="chip">'+op+'</button>'; }); h+='</div></div><div style="font-size:11.5px;color:var(--ink-3);margin-top:7px;line-height:1.45">'+it.ref+'<br>Corrective action if needed — '+it.act+'</div></div>'; return; }
         if(it.t==='countChoice'){ h+=ccHtml(it,name); return; }
         h+='<div class="li" data-q="'+String(it.q).replace(/"/g,'&quot;')+'"><div class="q">'+it.q+'</div><div class="chips"'+(it.t==='single'?' data-single':'')+'>';
@@ -4519,7 +4535,7 @@ SEC['Wind Mitigation'].itemsHigh=[
         var opts=it.o, pre=null;
         if(it.cnt && typeof sel[it.cnt]==='number'){ var nC=Math.max(1,sel[it.cnt]); opts=[]; for(var k=1;k<=nC;k++) opts.push(String(k)); }
         if(it.rn){ var rm=/\s(\d+)$/.exec(name); if(rm && opts.indexOf(rm[1])>=0) pre=rm[1]; }
-        opts.forEach(function(op){ h+='<button class="chip'+(op===pre?' on':'')+'">'+op+'</button>'; });
+        opts.forEach(function(op){ h+='<button class="chip'+(op===pre?' on':'')+'">'+op+warnMark(it,op)+'</button>'; });
         h+='</div>';
         if(depth==='high' && !s.itemsHigh){ h+='<input class="txt" style="margin-top:9px;min-height:42px;font-size:13px" placeholder="Detail / measurement (optional)">'; }
         h+='</div>';
@@ -4945,7 +4961,7 @@ SEC['Wind Mitigation'].itemsHigh=[
         var nt=document.createElement('p'); nt.className='ed-note'; nt.textContent='Options are fixed for this item: None, or GFCI and/or Standard, each with an optional number of receptacles.';
         card.appendChild(opts); card.appendChild(nt); host.appendChild(card); return;
       }
-      (it.o||[]).forEach(function(op,oi){ var chip=document.createElement('span'); chip.className='opt'; chip.innerHTML=op+' '; var x=document.createElement('button'); x.textContent='×'; x.onclick=function(){ it.o.splice(oi,1); renderEditSec(); }; chip.appendChild(x); opts.appendChild(chip); });
+      (it.o||[]).forEach(function(op,oi){ var chip=document.createElement('span'); chip.className='opt'; chip.innerHTML=op+warnMark(it,op)+' '; var x=document.createElement('button'); x.textContent='×'; x.onclick=function(){ it.o.splice(oi,1); renderEditSec(); }; chip.appendChild(x); opts.appendChild(chip); });
       card.appendChild(opts);
       var add=document.createElement('div'); add.className='opt-add';
       var ai=document.createElement('input'); ai.placeholder='Add option…'; var ab=document.createElement('button'); ab.textContent='Add';
