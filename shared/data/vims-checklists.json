@@ -1,6 +1,6 @@
 {
  "_about": "VIMS shared checklist + configuration data. Single source of truth for the native iOS (SwiftUI) and Android (Kotlin/Compose) apps. Extracted from the client-approved prototype (index.html, approved Sep 15, 2026). Edit here, not in app code.",
- "version": "1.28.2",
+ "version": "1.29.0",
  "generated": "2026-11-04",
  "depths": [
   {
@@ -36,7 +36,10 @@
   "renamedFrom": "Optional: the item's previous label. Apps that key answers by label must carry an existing answer over from this old label so nothing is lost; started inspections keep their saved checklist. Client Oct 29.",
   "countChoice": "Option buttons where some options carry a whole-number count (client Oct 30, receptacles). options = the buttons; countOptions = the options that show a count field beside them (placeholder countPlaceholder, whole numbers 0-999, optional); exclusive = options that clear every other choice and count when tapped (and are cleared when any other option is tapped or a count is typed). Non-exclusive options toggle and can be combined (GFCI and Standard together); deselecting one clears its count; typing a count above 0 selects its option. Answered = at least one option selected. Answer = {selected: [option, ...], counts: {option: n}}. Report prints e.g. 'GFCI (4), Standard (6)' or 'None'; an option selected without a count prints alone ('GFCI'). visibleIf {includes} matches the selected options.",
   "replaces": "Optional on a countChoice item: labels of the old items (same section, same sub-header) this item replaces (client Oct 30: the separate 'GFCI' Yes/No and the Oct 29 count fields are folded into one Receptacles item). A company checklist copy that still has those old items gets them swapped for this item in the same place (the item takes the position of the first old item found). Started inspections keep their saved checklist unchanged: do not add this item to a saved checklist that still contains any of the replaced labels, so in-progress answers are never lost or duplicated.",
-  "typeChangedFrom": "Optional: the item's previous type. A company edit saved earlier still holds this item with the old type; apps switch that copy to the current type and placeholder (matched by label, or by renamedFrom) so the edit doesn't keep the old input. Answers stay: an old typed date is shown and printed as typed until a date is picked; an old non-numeric value in a num item shows the usual inline error until corrected. Team QA Nov 2."
+  "typeChangedFrom": "Optional: the item's previous type. A company edit saved earlier still holds this item with the old type; apps switch that copy to the current type and placeholder (matched by label, or by renamedFrom) so the edit doesn't keep the old input. Answers stay: an old typed date is shown and printed as typed until a date is picked; an old non-numeric value in a num item shows the usual inline error until corrected. Team QA Nov 2.",
+  "note": "Optional on any input item: a short help line shown under the question, above the input (small, muted), and printed under that item's answer on the report. Client Dec 2: moisture readings carry '14% or less is considered dry.'",
+  "warnOptions": "Optional on a single/multi item: these options show a small red warning triangle (electrical-hazard style, drawn in code, no image asset) at the right-hand side of their option button, and the report prints the same mark after the answer. Client Dec 2: panel brands with a permanent recall.",
+  "optionRenames": "Optional on a single/multi item: {old option text: new option text}. A saved answer holding an old option is read as the new one (shown selected, printed with the new text, and written back in the new form on the next save). Client Dec 2: 'Zinsco' became 'Zinsco/GTE'; the Standard list's 'Zinsco ⚠' / 'Federal Pacific ⚠' lost the inline ⚠ (now drawn from warnOptions)."
  },
  "overallCondition": [
   "Satisfactory",
@@ -766,7 +769,8 @@
       "Heat unsafe",
       "Snow covered",
       "Raining",
-      "Windy"
+      "Windy",
+      "Build restrictions"
      ]
     },
     {
@@ -788,24 +792,6 @@
      ]
     },
     {
-     "q": "Parapet",
-     "type": "single",
-     "options": [
-      "Reviewed",
-      "N/A",
-      "Concerns"
-     ]
-    },
-    {
-     "q": "Saddles Condition",
-     "type": "single",
-     "options": [
-      "Reviewed",
-      "N/A",
-      "Concerns"
-     ]
-    },
-    {
      "q": "Roof Install Workmanship",
      "type": "single",
      "options": [
@@ -816,6 +802,24 @@
     },
     {
      "q": "Roof Age",
+     "type": "single",
+     "options": [
+      "Reviewed",
+      "N/A",
+      "Concerns"
+     ]
+    },
+    {
+     "q": "Parapet",
+     "type": "single",
+     "options": [
+      "Reviewed",
+      "N/A",
+      "Concerns"
+     ]
+    },
+    {
+     "q": "Saddles Condition",
      "type": "single",
      "options": [
       "Reviewed",
@@ -959,7 +963,8 @@
       "Unsafe",
       "Snow Covered",
       "Raining",
-      "Windy"
+      "Windy",
+      "Build Restrictions"
      ]
     },
     {
@@ -1012,6 +1017,39 @@
      ]
     },
     {
+     "q": "Roof Install Workmanship",
+     "type": "single",
+     "options": [
+      "Excellent",
+      "Standard",
+      "Sloppy",
+      "Poor"
+     ]
+    },
+    {
+     "q": "Roof Age",
+     "type": "single",
+     "options": [
+      "0 to 5 Years",
+      "5 to 10 Years",
+      "11 to 17 Years",
+      "18 to 25 Years",
+      "25+ Years"
+     ]
+    },
+    {
+     "q": "Remaining life estimate",
+     "type": "single",
+     "options": [
+      "Replace Now",
+      "3 to 5 Years",
+      "8 to 10 Years",
+      "12 to 15 years",
+      "16 to 20 Years",
+      "21+ Years"
+     ]
+    },
+    {
      "header": "Parapet"
     },
     {
@@ -1045,39 +1083,6 @@
       "Flat",
       "Braided/Overlapped",
       "Could not see"
-     ]
-    },
-    {
-     "q": "Roof Install Workmanship",
-     "type": "single",
-     "options": [
-      "Excellent",
-      "Standard",
-      "Sloppy",
-      "Poor"
-     ]
-    },
-    {
-     "q": "Roof Age",
-     "type": "single",
-     "options": [
-      "0 to 5 Years",
-      "5 to 10 Years",
-      "11 to 17 Years",
-      "18 to 25 Years",
-      "25+ Years"
-     ]
-    },
-    {
-     "q": "Remaining life estimate",
-     "type": "single",
-     "options": [
-      "Replace Now",
-      "3 to 5 Years",
-      "8 to 10 Years",
-      "12 to 15 years",
-      "16 to 20 Years",
-      "21+ Years"
      ]
     },
     {
@@ -11747,7 +11752,20 @@
      "header": "Roof Sheathing"
     },
     {
-     "q": "Roof sheathing",
+     "q": "Sheathing type",
+     "type": "multi",
+     "options": [
+      "Ply-Wood",
+      "OSB",
+      "RBS",
+      "ZIP"
+     ]
+    },
+    {
+     "header": "Roof Sheathing Condition"
+    },
+    {
+     "q": "Roof sheathing condition",
      "type": "multi",
      "options": [
       "Intact",
@@ -11755,7 +11773,8 @@
       "Separation",
       "Water Damage",
       "Fire Damage"
-     ]
+     ],
+     "renamedFrom": "Roof sheathing"
     },
     {
      "header": "Plumbing Vents"
@@ -12493,16 +12512,19 @@
     {
      "q": "Wall near Sink",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "reading"
     },
     {
      "q": "Wall behind Toilet",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "reading"
     },
     {
      "q": "Wall around Shower",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "reading"
     },
     {
@@ -17264,6 +17286,7 @@
     {
      "q": "Moisture reading around sink (%)",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "percent"
     },
     {
@@ -19081,6 +19104,7 @@
     {
      "q": "Moisture reading around sink (%)",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "e.g. 12"
     },
     {
@@ -21078,6 +21102,7 @@
     {
      "q": "Moisture reading around sink (%)",
      "type": "num",
+     "note": "14% or less is considered dry.",
      "placeholder": "e.g. 12"
     },
     {
@@ -23697,15 +23722,29 @@
      "options": [
       "Square D",
       "Cutler Hammer",
+      "Challenger",
       "Eaton",
       "Siemens",
       "GE",
       "Murray",
-      "Zinsco ⚠",
-      "Federal Pacific ⚠",
+      "Zinsco/GTE",
+      "Federal Pacific",
+      "Stab-Lok",
       "Pushmatic",
       "Other"
-     ]
+     ],
+     "warnOptions": [
+      "Square D",
+      "Challenger",
+      "Zinsco/GTE",
+      "Federal Pacific",
+      "Stab-Lok",
+      "Pushmatic"
+     ],
+     "optionRenames": {
+      "Zinsco ⚠": "Zinsco/GTE",
+      "Federal Pacific ⚠": "Federal Pacific"
+     }
     },
     {
      "q": "Panel recalled",
@@ -23977,13 +24016,25 @@
       "GE",
       "Murray",
       "Westinghouse",
-      "Zinsco",
+      "Zinsco/GTE",
       "Federal Pacific",
+      "Stab-Lok",
       "Bulldog",
       "Pushmatic",
       "Fused",
       "Other"
-     ]
+     ],
+     "warnOptions": [
+      "Square D",
+      "Challenger",
+      "Zinsco/GTE",
+      "Federal Pacific",
+      "Stab-Lok",
+      "Pushmatic"
+     ],
+     "optionRenames": {
+      "Zinsco": "Zinsco/GTE"
+     }
     },
     {
      "q": "Other brand",
@@ -33918,5 +33969,6 @@
   "_cancellationFeeAbout": "Client Nov 11: Company profile gains an optional 'Day-of cancellation fee (%)', a whole number from 0 to 100, set once by the company admin, same pattern as License state. It fills the blank in the agreement's 'Cancellation on day of inspection' paragraph ('...a fee totaling __________% of the amount of the inspection will be charged.'), giving '...a fee totaling 25% of...'. There is no per-inspection field. A company's own edited agreement without that wording is skipped silently, like every other fill line.",
   "_surchargeAbout": "Client Nov 13: the surcharge fills its own agreement line and is included in Total Amount Due. It is not part of Bundled Services. A company's edited agreement without the line is skipped silently."
  },
- "_nov30About": "Client Nov 30, 2026 (tandem High Detail inspection with another company), 27 refinements. Data: Cinder Block on Landscaping Wall / Retaining Wall and Exterior Walls Foundation type; Driveway type loses 'Sections missing'; Driveway 'Cracked / Buckling' (single Yes/No) becomes 'Condition' (multi: Like New, Some Age, Small Cracks, Large Cracks, Sections Missing, Displacement; replaces 'Cracked / Buckling', old Yes/No answers have no equivalent and are not carried); Walk Ways 'Condition' becomes multi with the same six options (an old single answer that is still an option carries over as a one-item list), its 'Sections Missing' and 'Any Displacement' items removed; the per-page 'Overall condition' ITEM removed from High Detail on every section except Outside Utilities and Cooling System (the section-level Overall condition stays everywhere); Roof remaining life + '16 to 20 Years', '21+ Years'; Doorbell loses 'Functional'; Outside Utilities + 'Service line' (multi) after Electric service, AMP + '125', + 'Rain water collection system' before the tank count; Garage + 'Manual operation' (multi) after Opener operational, Wiring type loses 'Romex'; Attic + 'Roof vents open' after Is there air flow; Bathroom Location loses Du-plex 1/2; Bedroom 'Du-plex' item removed; every room page with a sub floor uses the Laundry Room block (header 'Sub Floor', 'Sub floor' multi Hollow/Solid/Concrete/Ply Wood, 'Possible multiple layers' Yes/No; an old single 'Sub Floor' answer carries into 'Sub floor' as a one-item list, or into 'Possible multiple layers' = Yes when it was that option; Foundation / Crawl Space unchanged); Laundry Room + 'Sink' item above Faucet functional; Sewer outflow pipe + 'Not visible'; header 'Leak Detection' renamed 'Leak Detection System'; Radon measured level 2 decimals; Indoor Air Quality readings 3 decimals (airReading 'decimals'); wizard step 1 + optional 'Date of walk through' (date) before Time of walk through: blank = the inspection date. App-only (no data): after saving a photo the camera opens again for the next one; the Summary must follow a finding's current category (a finding moved from Category 2 to 1 must not stay listed under 2). v1.28.1: the same Radon (2 decimals) and Indoor Air Quality (3 decimals) limits at Standard depth too. v1.28.2 (client Dec 1): Detached Garage gets the same Garage changes (Manual operation after Opener operational; Romex removed from Wiring type). Old Walk Ways answers are not mapped (client: not needed). One finding per photo or item, as built (client confirmed)."
+ "_nov30About": "Client Nov 30, 2026 (tandem High Detail inspection with another company), 27 refinements. Data: Cinder Block on Landscaping Wall / Retaining Wall and Exterior Walls Foundation type; Driveway type loses 'Sections missing'; Driveway 'Cracked / Buckling' (single Yes/No) becomes 'Condition' (multi: Like New, Some Age, Small Cracks, Large Cracks, Sections Missing, Displacement; replaces 'Cracked / Buckling', old Yes/No answers have no equivalent and are not carried); Walk Ways 'Condition' becomes multi with the same six options (an old single answer that is still an option carries over as a one-item list), its 'Sections Missing' and 'Any Displacement' items removed; the per-page 'Overall condition' ITEM removed from High Detail on every section except Outside Utilities and Cooling System (the section-level Overall condition stays everywhere); Roof remaining life + '16 to 20 Years', '21+ Years'; Doorbell loses 'Functional'; Outside Utilities + 'Service line' (multi) after Electric service, AMP + '125', + 'Rain water collection system' before the tank count; Garage + 'Manual operation' (multi) after Opener operational, Wiring type loses 'Romex'; Attic + 'Roof vents open' after Is there air flow; Bathroom Location loses Du-plex 1/2; Bedroom 'Du-plex' item removed; every room page with a sub floor uses the Laundry Room block (header 'Sub Floor', 'Sub floor' multi Hollow/Solid/Concrete/Ply Wood, 'Possible multiple layers' Yes/No; an old single 'Sub Floor' answer carries into 'Sub floor' as a one-item list, or into 'Possible multiple layers' = Yes when it was that option; Foundation / Crawl Space unchanged); Laundry Room + 'Sink' item above Faucet functional; Sewer outflow pipe + 'Not visible'; header 'Leak Detection' renamed 'Leak Detection System'; Radon measured level 2 decimals; Indoor Air Quality readings 3 decimals (airReading 'decimals'); wizard step 1 + optional 'Date of walk through' (date) before Time of walk through: blank = the inspection date. App-only (no data): after saving a photo the camera opens again for the next one; the Summary must follow a finding's current category (a finding moved from Category 2 to 1 must not stay listed under 2). v1.28.1: the same Radon (2 decimals) and Indoor Air Quality (3 decimals) limits at Standard depth too. v1.28.2 (client Dec 1): Detached Garage gets the same Garage changes (Manual operation after Opener operational; Romex removed from Wiring type). Old Walk Ways answers are not mapped (client: not needed). One finding per photo or item, as built (client confirmed).",
+ "_dec2About": "Client Dec 2, 2026 (after reviewing 0.41.x), 6 adjustments. Roof: 'Build Restrictions' (High) / 'Build restrictions' (Standard) added to the if-not-walked reason; High Detail moves Roof Install Workmanship, Roof Age and Remaining life estimate up to right after No. Layers (before the Parapet header), Standard moves Roof Install Workmanship and Roof Age to right after Roof Material. Moisture readings (Bathroom Wall near Sink / behind Toilet / around Shower; Kitchen, Laundry Room and Family Room Kitchenette 'Moisture reading around sink (%)') get note '14% or less is considered dry.' (new item key `note`, shown in the app and on the report). Attic (High): the Roof Sheathing header now holds 'Sheathing type' (multi: Ply-Wood, OSB, RBS, ZIP); a new header 'Roof Sheathing Condition' follows with 'Roof sheathing condition' (the old 'Roof sheathing' item and options; renamedFrom 'Roof sheathing', so saved answers move there). Electrical panel brand: 'Zinsco' renamed 'Zinsco/GTE' (optionRenames carries saved answers), 'Stab-Lok' added after Federal Pacific (both depths), 'Challenger' added to the Standard list; warnOptions marks Square D, Challenger, Zinsco/GTE, Federal Pacific, Stab-Lok and Pushmatic with a red warning triangle (client: permanent recall)."
 }
