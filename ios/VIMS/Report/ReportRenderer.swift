@@ -8,6 +8,11 @@ import ImageIO
 struct ReportRow {
     enum Kind { case header(String), line(String, String) }
     let kind: Kind
+    /// Data v1.29 `note` (client Dec 2, moisture readings): printed under the answer, small and muted.
+    var note: String? = nil
+    /// Data v1.29 `warnOptions`: UTF-16 offsets in the line's value right after each warned option, where the recall
+    /// warning mark prints (vector, `RecallMark.draw`).
+    var marks: [Int] = []
 }
 
 struct ReportPhoto {
@@ -196,8 +201,18 @@ struct ReportData {
                     if let h = k.item.header { pendingHeader = h; continue }
                     if k.item.kind == .airReading { continue }
                     var value = ""
+                    var marks: [Int] = []
                     switch k.item.kind {
-                    case .single, .multi: value = (a.choices[k.id] ?? []).joined(separator: ", ")
+                    case .single, .multi:
+                        let selected = a.choices[k.id] ?? []
+                        value = selected.joined(separator: ", ")
+                        // v1.29 `warnOptions` (client Dec 2): the recall mark prints right after each warned option.
+                        var offset = 0
+                        for (i, o) in selected.enumerated() {
+                            offset += (o as NSString).length
+                            if k.item.isWarned(o) { marks.append(offset) }
+                            if i < selected.count - 1 { offset += 2 }
+                        }
                     // v1.13 countChoice (client Oct 30): "GFCI (4), Standard (6)", "GFCI" (no count) or "None".
                     case .countChoice: value = CountChoice(a, key: k.id).summary
                     // Same text as the wizard's Date / Time on the cover ("October 12, 2026", "10:15 AM"); an older
@@ -213,7 +228,7 @@ struct ReportData {
                     if let det = a.detail[k.id], !det.isEmpty { value = value.isEmpty ? det : "\(value) — \(det)" }
                     guard !value.isEmpty else { continue }
                     if let h = pendingHeader { rows.append(ReportRow(kind: .header(h))); pendingHeader = nil }
-                    rows.append(ReportRow(kind: .line(k.item.q ?? "", value)))
+                    rows.append(ReportRow(kind: .line(k.item.q ?? "", value), note: k.item.noteText, marks: marks))
                 }
             }
             var photos: [ReportPhoto] = []
@@ -988,10 +1003,17 @@ enum ReportRenderer {
                     y += 26
                 case .line(let k, let v):
                     let kw = contentW * 0.52, vw = contentW * 0.48 - 8
-                    let h = max(measure(k, VFont.uUI(9.2), w: kw - 8), measure(v, VFont.uUI(9.2, .semibold), w: vw)) + 11
+                    let vf = VFont.uUI(9.2, .semibold)
+                    // Data v1.29 (client Dec 2): recall marks after warned options, the item's note under the answer.
+                    let marked = r.marks.isEmpty ? nil : MarkedAnswer(v, marks: r.marks, font: vf, color: ink, width: vw)
+                    let noteFont = VFont.uUI(7.6)
+                    let vh = marked?.height ?? measure(v, vf, w: vw)
+                    let nh = r.note.map { measure($0, noteFont, w: vw, lineSpacing: 1) + 2 } ?? 0
+                    let h = max(measure(k, VFont.uUI(9.2), w: kw - 8), vh + nh) + 11
                     ensure(h)
                     text(k, VFont.uUI(9.2), ink2, x: m + 4, y: y + 5, w: kw - 8)
-                    text(v, VFont.uUI(9.2, .semibold), ink, x: m + kw, y: y + 5, w: vw)
+                    if let marked { marked.draw(at: CGPoint(x: m + kw, y: y + 5)) } else { text(v, vf, ink, x: m + kw, y: y + 5, w: vw) }
+                    if let note = r.note { text(note, noteFont, ink3, x: m + kw, y: y + 5 + vh + 2, w: vw, lineSpacing: 1) }
                     hline(y + h - 0.6, x: m, w: contentW, line2)
                     y += h
                 }

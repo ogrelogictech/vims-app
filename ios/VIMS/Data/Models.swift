@@ -111,22 +111,37 @@ struct SectionAnswers: Codable, Hashable {
     }
 
     /// Answers saved before the item list changed, moved onto the current items (view and report alike). Client Nov 30
-    /// (data v1.28): renamed sub-headers, `replaces` on questions and single → multi choices first (`Nov30Legacy`).
+    /// (data v1.28): renamed sub-headers, `replaces` on questions and single → multi choices first (`Nov30Legacy`). Client
+    /// Dec 2 (data v1.29, `Dec2Legacy`): items moved to another sub-header, a `renamedFrom` whose sub-header changed too, and
+    /// `optionRenames`.
     func migratingLegacy(_ keyed: [KeyedItem]) -> SectionAnswers {
-        migratingRenamedHeaders(keyed).migratingRenamed(keyed).migratingReplacedQuestions(keyed).migratingSingleToMulti(keyed)
+        migratingRenamedHeaders(keyed).migratingMovedItems(keyed).migratingRenamed(keyed).migratingReplacedQuestions(keyed)
+            .migratingOptionRenames(keyed).migratingSingleToMulti(keyed)
             .migratingLegacyAirRatings(keyed).migratingSplitDateTime(keyed)
     }
 
     /// Data v1.12 `renamedFrom` (Outside Utilities "Compressor size (sq ft)" → "Compressor size (home sq ft)"): answers are
     /// keyed by header path + question, so an answer saved under the old label moves onto the renamed item (choices,
     /// value, detail and the Fast Entry "Items reviewed" chip) when the new key has none. Nothing else changes.
+    /// Data v1.29 (client Dec 2, Attic "Roof sheathing" → "Roof Sheathing Condition" › "Roof sheathing condition"): when nothing
+    /// is stored under the old label in the item's own sub-header, the one stored answer for the old label under another
+    /// sub-header that the current list no longer has is used instead.
     func migratingRenamed(_ keyed: [KeyedItem]) -> SectionAnswers {
         guard keyed.contains(where: { $0.item.renamedFrom != nil }) else { return self }
+        let current = Set(keyed.map(\.id))
         var out = self
         for k in keyed {
             guard let old = k.item.renamedFrom, let q = k.item.q, old != q,
                   let r = k.id.range(of: "›" + q, options: .backwards) else { continue }
-            let oldKey = k.id.replacingCharacters(in: r, with: "›" + old)
+            var oldKey = k.id.replacingCharacters(in: r, with: "›" + old)
+            if !out.storedKeys.contains(oldKey) {
+                let suffix = Dec2Legacy.dupSuffix(k.id)
+                let elsewhere = out.storedKeys.filter { key in
+                    !current.contains(key) && !key.contains("#v") && Nov30Legacy.question(of: key) == old
+                        && Dec2Legacy.dupSuffix(key) == suffix
+                }
+                if elsewhere.count == 1, let only = elsewhere.first { oldKey = only }
+            }
             // The old key always goes, so an answer cleared later never comes back from it on the next load.
             if let v = out.choices[oldKey] { if out.choices[k.id]?.isEmpty ?? true { out.choices[k.id] = v }; out.choices[oldKey] = nil }
             if let v = out.text[oldKey] { if out.text[k.id]?.isEmpty ?? true { out.text[k.id] = v }; out.text[oldKey] = nil }

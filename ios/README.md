@@ -1246,3 +1246,26 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - **Testing**: DEBUG `-pdfSizeTest N [-pdfSizeType TYPE] [-pdfSizeExit]` with `-skipLogin` (seeds N photos once, prints PDFSIZE lines, writes
   Documents/pdfsize-N.pdf) in `App/DebugPdfSize.swift`; `-reportPhotoPPI`, `-reportPhotoQuality`, `-reportCoverPPI`, `-reportCoverQuality`,
   `-reportPhotoMaxBPP` try other values in a DEBUG build.
+
+### iOS 0.42.0 (46) — client Dec 2 (shared v1.29.0)
+
+- **Roof**: "Build Restrictions" (High) / "Build restrictions" (Standard) reason, and Install Workmanship / Age (/ Remaining life) moved up after No. Layers
+  (High) or Roof Material (Standard) — data only. High Detail moved them out of the "Parapet" sub-header, which changes their answer keys: saved answers move
+  with them (`Dec2Legacy.movedItems`, `SectionAnswers.migratingMovedItems`).
+- **Item `note`** (moisture readings: "14% or less is considered dry."): generic on any item. The section screen shows it under the question and above the input
+  (12.5 pt, `VC.ink3`, 5.3:1 on white); the report prints it under the answer (7.6 pt, muted). `ItemDef.note` / `noteText`, `ReportRow.note`.
+- **Attic (High) sheathing**: "Roof Sheathing" holds the new "Sheathing type" (multi); "Roof Sheathing Condition" holds "Roof sheathing condition"
+  (`renamedFrom: "Roof sheathing"`). Both the question and its sub-header changed, so `migratingRenamed` now also takes the one stored answer for the old label under
+  another sub-header the current list no longer has. "Sheathing type" has no `renamedFrom` and never takes the old answer; a condition answered since is never overwritten.
+- **`warnOptions`** (panel brands with a permanent recall): a red electrical-hazard mark (white triangle, red outline, red lightning bolt) drawn in code
+  (`Theme/RecallMark.swift`, no image asset) at the right-hand side inside the option button; VoiceOver reads "<brand>, Recall warning". The report prints the same
+  vector mark after each warned option (`Report/MarkedAnswer.swift`: TextKit layout with a clear "▲" + kern reserving the space, so text wraps like any answer and the
+  PDF text layer reads "Zinsco/GTE ▲"). `ReportRow.marks` holds the offsets.
+- **`optionRenames`** ("Zinsco" → "Zinsco/GTE"; Standard "Zinsco ⚠" / "Federal Pacific ⚠" → "Zinsco/GTE" / "Federal Pacific"): `migratingOptionRenames` reads a saved
+  old option as the new one (shown selected, printed, and saved in the new form with the next save; an old + new pair is listed once).
+- All of this runs in `SectionAnswers.migratingLegacy` (`Data/Dec2Legacy.swift`), like the Nov 30 moves, so the section screen and the report agree and the stored
+  format is unchanged. Company checklist copies (`ChecklistCatalog.syncingDec2`, per depth list): moved items move, matching items pick up `note` / `warnOptions` /
+  `optionRenames` and get their options renamed; new JSON options (Stab-Lok, Challenger) are not added to an admin's edited list (same as earlier rounds).
+- **Testing**: `VIMSUITests/Dec2UITests` (moisture note position, panel brand marks and old Zinsco selected at both depths, Attic sheathing); DEBUG `-dec2Seed`
+  (two inspections stored the way 0.41.x stored them; `-dec2Standard` opens the Standard one) and `-dec2Status` (DEC2TEST lines, including the generated PDF's text) in
+  `App/DebugDec2.swift`. Verified on a throwaway iPhone 17 simulator by upgrading a real 0.41.2 (45) build seeded with `-dec2Seed` in place: `failures=0`.

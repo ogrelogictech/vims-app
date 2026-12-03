@@ -175,18 +175,23 @@ struct PressableStyle: ButtonStyle {
 struct ChipView: View {
     let label: String
     let on: Bool
+    /// Data v1.29 `warnOptions` (client Dec 2): the recall warning mark at the right-hand side inside the button.
+    var warn = false
     var body: some View {
-        Text(label)
-            .font(VFont.ui(13.5, .medium))
-            .foregroundStyle(on ? .white : VC.ink2)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)   // a label wider than the line wraps in full, never clipped
-            .padding(.horizontal, 15)
-            .padding(.vertical, 9)
-            .frame(minHeight: 40)
-            .background(on ? VC.brand : VC.paper)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(on ? VC.brand : VC.line, lineWidth: 1.5))
+        HStack(spacing: 8) {
+            Text(label)
+                .font(VFont.ui(13.5, .medium))
+                .foregroundStyle(on ? .white : VC.ink2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)   // a label wider than the line wraps in full, never clipped
+            if warn { RecallMarkView(height: 16) }
+        }
+        .padding(.leading, 15).padding(.trailing, warn ? 11 : 15)
+        .padding(.vertical, 9)
+        .frame(minHeight: 40)
+        .background(on ? VC.brand : VC.paper)
+        .clipShape(Capsule())
+        .overlay(Capsule().stroke(on ? VC.brand : VC.line, lineWidth: 1.5))
     }
 }
 
@@ -196,12 +201,15 @@ struct ChipButton: View {
     /// Locked (data v1.10 `areasLockedTypes`): not tappable, dimmed, and reported as dimmed by VoiceOver.
     var disabled = false
     var disabledHint: String? = nil
+    /// Data v1.29 `warnOptions`: shows the recall warning mark; VoiceOver reads "<option>, Recall warning".
+    var warn = false
     let action: () -> Void
     var body: some View {
-        Button(action: action) { ChipView(label: label, on: on) }
+        Button(action: action) { ChipView(label: label, on: on, warn: warn) }
             .buttonStyle(ChipPressStyle())
             .disabled(disabled)
             .opacity(disabled ? 0.42 : 1)
+            .accessibilityLabel(warn ? "\(label), \(RecallMark.accessibilityLabel)" : label)
             .accessibilityAddTraits(on ? .isSelected : [])
             .accessibilityHint(disabled ? (disabledHint ?? "") : "")
     }
@@ -251,11 +259,14 @@ struct ChipGroup: View {
     /// Tapping the chip that's already on in a required single choice. Normally nothing happens; a saved legacy value shown
     /// on this chip (wizard Mobile Home) becomes this choice.
     var onReselect: ((String) -> Void)? = nil
+    /// Data v1.29 `warnOptions` (client Dec 2): options that show the recall warning mark.
+    var warned: [String] = []
 
     var body: some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(Array(options.enumerated()), id: \.offset) { _, opt in
-                ChipButton(label: display(opt), on: selection.contains(opt), disabled: disabled, disabledHint: disabledHint) { tap(opt) }
+                ChipButton(label: display(opt), on: selection.contains(opt), disabled: disabled, disabledHint: disabledHint,
+                           warn: warned.contains(opt)) { tap(opt) }
             }
         }
     }

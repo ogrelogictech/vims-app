@@ -42,6 +42,9 @@ struct ChecklistCatalog {
         let jsonAll = json.items + (json.itemsHigh ?? [])
         out.items = Self.syncingJSONChanges(o.items, json: jsonAll)
         if let mh = o.itemsHigh { out.itemsHigh = Self.syncingJSONChanges(mh, json: jsonAll) }
+        // Data v1.29 (client Dec 2): moved items, notes, recall marks and renamed options, matched per depth list (sub-headers).
+        out.items = Self.syncingDec2(out.items, json: json.items)
+        if let mh = out.itemsHigh { out.itemsHigh = Self.syncingDec2(mh, json: json.itemsHigh ?? []) }
         if !saved {
             out.items = Self.swappingReplaced(out.items, json: json.items)
             if let mh = out.itemsHigh { out.itemsHigh = Self.swappingReplaced(mh, json: json.itemsHigh ?? []) }
@@ -104,6 +107,51 @@ struct ChecklistCatalog {
                     out[i].optionsFromCount = j.optionsFromCount
                     out[i].defaultFromRoomNumber = out[i].defaultFromRoomNumber ?? j.defaultFromRoomNumber
                 }
+            }
+        }
+        return out
+    }
+
+    /// Data v1.29 (client Dec 2) on a company edit saved earlier:
+    /// - an item the JSON moved to another sub-header (`Dec2Legacy.movedItems`, Roof's Install Workmanship / Age / Remaining
+    ///   life out of "Parapet") moves in the copy too, to right after the JSON item it follows (No. Layers), keeping the admin's
+    ///   other changes; a copy without it in the old place (deleted, or moved by the admin) is left alone. Answers follow
+    ///   (`SectionAnswers.migratingMovedItems`).
+    /// - the matching item (same sub-header and question) picks up `note`, `warnOptions` and `optionRenames` when it has none,
+    ///   and its options are renamed per `optionRenames` ("Zinsco" → "Zinsco/GTE"; an old option whose new text is already
+    ///   listed is dropped). Options the admin removed are not added back, nor are new JSON options (Stab-Lok).
+    static func syncingDec2(_ mine: [ItemDef], json: [ItemDef]) -> [ItemDef] {
+        var out = mine
+        let jh = headers(json)
+        for (ji, j) in json.enumerated() where !j.isHeader {
+            guard let q = j.q, let old = Dec2Legacy.movedItems.first(where: { $0.value == "\(jh[ji] ?? "")›\(q)" })?.key else { continue }
+            let from = Dec2Legacy.split(old)
+            let oh = headers(out)
+            guard !out.indices.contains(where: { out[$0].header == nil && out[$0].q == q && oh[$0] == jh[ji] }),
+                  let i = out.indices.first(where: { out[$0].header == nil && out[$0].q == q && oh[$0] == from.header }) else { continue }
+            let item = out.remove(at: i)
+            // After the JSON item this one follows (found in the copy under the same sub-header), else where it was.
+            var at = i
+            for p in stride(from: ji - 1, through: 0, by: -1) {
+                let prev = json[p]
+                let ph = headers(out)
+                if let x = out.indices.last(where: { out[$0].editKey == prev.editKey && (prev.isHeader || ph[$0] == jh[p]) }) { at = x + 1; break }
+            }
+            out.insert(item, at: min(at, out.count))
+        }
+        let oh = headers(out)
+        for (ji, j) in json.enumerated() where !j.isHeader && (j.note != nil || j.warnOptions != nil || j.optionRenames != nil) {
+            for i in out.indices where out[i].header == nil && out[i].q == j.q && oh[i] == jh[ji] {
+                if out[i].note == nil { out[i].note = j.note }
+                if out[i].warnOptions == nil { out[i].warnOptions = j.warnOptions }
+                if out[i].optionRenames == nil { out[i].optionRenames = j.optionRenames }
+                guard let renames = out[i].optionRenames, var opts = out[i].options else { continue }
+                var renamed: [String] = []
+                for o in opts {
+                    let n = renames[o] ?? o
+                    if !renamed.contains(n) { renamed.append(n) }
+                }
+                if renamed != opts { opts = renamed; out[i].options = opts }
             }
         }
         return out

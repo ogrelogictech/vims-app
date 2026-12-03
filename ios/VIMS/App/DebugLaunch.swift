@@ -126,6 +126,7 @@ struct DebugDisplayScale: ViewModifier {
 ///   -nov11Zero / -nov11Fee N|clear / -nov11Status  client Nov 11 checks, see DebugNov11.swift
 ///   -nov13Wizard / -nov13Fees / -nov13Status / -nov13WritePDF  client Nov 13 checks, see DebugNov13.swift
 ///   -nov30Seed / -nov30Status / -fakeCamera  client Nov 30 checks, see DebugNov30.swift
+///   -dec2Seed [-dec2Standard] / -dec2Status  client Dec 2 checks, see DebugDec2.swift
 ///   -pdfSizeTest N [-pdfSizeType TYPE]  with -skipLogin: seed N camera-like photos and print the report PDF size
 ///                              (PDFSIZE lines), see DebugPdfSize.swift
 ///   -ownAgreement NAME         use bundled NAME.pdf as the company's own uploaded agreement (same path as Upload your own)
@@ -1026,12 +1027,14 @@ enum DebugLaunch {
         id = nov11Seed(store, id)
         id = nov13Seed(store, id)
         id = nov30Seed(store, id)
+        id = dec2Seed(store, id)
         nov5Status(store, id)
         nov6Fill(store, id)
         nov6Status(store, id)
         nov11Status(store, id)
         nov13Status(store, id)
         nov30Status(store, id)
+        dec2Status(store, id)
         let depth = store.inspection(id)?.depth ?? .standard
         let section = value("-section") ?? (ridge.leafSections.contains("Roof") ? (depth == .high ? "Outside Utilities" : "Roof") : (ridge.leafSections.first ?? "Roof"))
 

@@ -241,6 +241,25 @@ struct ItemDef: Codable, Hashable {
     /// before the change still holds the old type and switches once (`ChecklistCatalog.syncingJSONChanges`). The key is stored
     /// with every copy saved after the change, so an admin's later choice of type in Manage checklist is kept.
     var typeChangedFrom: String? = nil
+    /// v1.29 `note` (client Dec 2, moisture readings "14% or less is considered dry."): a short help line shown under the
+    /// question, above the input (small, muted), and printed under the item's answer on the report.
+    var note: String? = nil
+    /// v1.29 `warnOptions` (client Dec 2, panel brands with a permanent recall): these options show a red recall warning mark
+    /// inside their option button (`RecallMark`), and the report prints the same mark after the answer.
+    var warnOptions: [String]? = nil
+    /// v1.29 `optionRenames` {old option: new option} (client Dec 2: "Zinsco" → "Zinsco/GTE", Standard "Zinsco ⚠" /
+    /// "Federal Pacific ⚠" lost the inline ⚠): a saved answer holding an old option reads, prints and saves as the new one
+    /// (`SectionAnswers.migratingOptionRenames`).
+    var optionRenames: [String: String]? = nil
+
+    /// The trimmed `note`, nil when there is none.
+    var noteText: String? {
+        let t = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    /// True when `option` carries the v1.29 recall warning mark.
+    func isWarned(_ option: String) -> Bool { (warnOptions ?? []).contains(option) }
 
     /// Decimal places a `num` answer may have while typing: 0 for `integer`, else `decimals`, else 2.
     var numDecimals: Int { integer == true ? 0 : max(0, decimals ?? 2) }

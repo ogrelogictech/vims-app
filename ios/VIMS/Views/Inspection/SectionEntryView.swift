@@ -446,7 +446,14 @@ struct ItemCard: View {
             Text(item.q ?? "")
                 .font(VFont.ui(14.5, .semibold)).foregroundStyle(VC.ink)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 11)
+                .padding(.bottom, item.noteText == nil ? 11 : 3)
+            // Data v1.29 `note` (client Dec 2, moisture readings): a hint line under the question, above the input.
+            if let note = item.noteText {
+                Text(note)
+                    .font(VFont.ui(12.5)).foregroundStyle(VC.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 10)
+            }
             switch item.kind {
             case .single, .multi:
                 ChipGroup(options: chipOptions,
@@ -458,7 +465,7 @@ struct ItemCard: View {
                                   onConcern(q)
                               }
                           }),
-                          single: item.kind == .single)
+                          single: item.kind == .single, warned: item.warnOptions ?? [])
                 if showDetail {
                     VTextField(text: textBinding(\.detail), placeholder: "Detail / measurement (optional)", bottom: 0)
                         .padding(.top, 9)
