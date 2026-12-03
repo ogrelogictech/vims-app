@@ -636,6 +636,25 @@ class ReportPdfGenerator(
         return v.ifBlank { null }
     }
 
+    /**
+     * [answerText] with the recall warning mark ([RecallMarkSpan], data v1.29 `warnOptions`, client Dec 2) after each recalled option
+     * of a choice answer: "Zinsco/GTE" + the drawn triangle (not a font glyph). Other answers come back exactly as [answerText] gives them.
+     */
+    private fun answerMarked(key: String, it: ItemDef, a: SectionAnswers, detail: Boolean): CharSequence? {
+        val plain = answerText(key, it, a, detail) ?: return null
+        val sel = a.values[key].orEmpty()
+        if (!it.isChoice || sel.none { o -> it.warns(o) }) return plain
+        val sb = android.text.SpannableStringBuilder()
+        sel.forEachIndexed { i, o ->
+            if (i > 0) sb.append(", ")
+            sb.append(o)
+            if (it.warns(o)) RecallMarkSpan.append(sb)
+        }
+        val input = a.inputs[key].orEmpty().trim()
+        if (detail && input.isNotBlank()) sb.append(" — ").append(input)
+        return sb
+    }
+
     private fun sectionPages(section: String) {
         startPage()
         val num = ChecklistEngine.number(b.defs, section)
@@ -644,14 +663,17 @@ class ReportPdfGenerator(
         val a = b.answers[section] ?: SectionAnswers()
         val def = b.defOf(section)
         val depth = b.inspection.selections.depth
-        val kP = tp(plex400, 12.5f, INK2); val vP = tp(plex600, 12.5f, INK)
-        fun row(k: String, v: String, dot: Int = 0) {
+        val kP = tp(plex400, 12.5f, INK2); val vP = tp(plex600, 12.5f, INK); val nP = tp(plex400, 10.5f, INK3)
+        // Data v1.29 `note` (client Dec 2, moisture readings): the item's help line, small and muted, under its answer.
+        fun row(k: String, v: CharSequence, dot: Int = 0, note: String? = null) {
             val kl = layout(k, kP, CW * .52f - 12f)
             val vl = layout(v, vP, CW * .48f - 24f)
-            val h = maxOf(kl.height, vl.height) + 14f
+            val nl = note?.trim()?.takeIf { it.isNotEmpty() }?.let { layout(it, nP, CW * .48f - 24f, spacing = 1.1f) }
+            val h = maxOf(kl.height.toFloat(), vl.height + (nl?.let { it.height + 3f } ?: 0f)) + 14f
             ensure(h) { secTitle(num, "${sectionTitle(section)} (cont.)") }
             cv.drawLayout(kl, PADX + 6f, y + 7f)
             cv.drawLayout(vl, PADX + CW * .52f + 6f, y + 7f)
+            nl?.let { cv.drawLayout(it, PADX + CW * .52f + 6f, y + 7f + vl.height + 3f) }
             if (dot > 0) cv.drawCircle(PADX + CW * .52f + 6f + vl.getLineWidth(0) + 11f, y + 7f + 8f, 4f, fill(C[dot]))
             cv.drawRect(PADX, y + h - 1f, PADX + CW, y + h, fill(LINE2))
             y += h
@@ -686,9 +708,9 @@ class ReportPdfGenerator(
                     any = true; i += run.size; continue
                 }
                 i++
-                val v = answerText(key, it, a, detail) ?: continue
+                val v = answerMarked(key, it, a, detail) ?: continue
                 pendingHeader?.let { h -> band(h); pendingHeader = null }
-                row(it.q.orEmpty(), v, if (a.values[key].orEmpty().any { o -> o.equals("Concerns", true) || o.equals("Fail", true) }) 2 else 0)
+                row(it.q.orEmpty(), v, if (a.values[key].orEmpty().any { o -> o.equals("Concerns", true) || o.equals("Fail", true) }) 2 else 0, it.note)
                 any = true
             }
         }

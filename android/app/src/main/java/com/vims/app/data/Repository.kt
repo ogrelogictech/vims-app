@@ -92,6 +92,8 @@ class RoomRepository(
     private val config: ChecklistConfig? = null,
     /** Frozen v1.27.1 lists of the sections changed by v1.28.0 ([ChecklistLoader.loadNov30Legacy], client Nov 30). */
     private val nov30Sections: Map<String, SectionDef> = emptyMap(),
+    /** Frozen v1.28.2 lists of the sections changed by v1.29.0 ([ChecklistLoader.loadDec2Legacy], client Dec 2). */
+    private val dec2Sections: Map<String, SectionDef> = emptyMap(),
 ) : VimsRepository {
     override val root: File = File(filesDir, "vims").apply { mkdirs() }
     private val json = ChecklistLoader.json
@@ -196,6 +198,20 @@ class RoomRepository(
                 stored = d; migratedDefs[insp.id] = d
                 if (moved.isNotEmpty()) migratedAnswers[insp.id] = moved
             }
+            // Client Dec 2 (data v1.29.0), the same way: an unedited 0.41.x Roof / Attic list takes the v1.29.0 order and lines (Roof
+            // install / age / remaining life moved up; Attic 'Sheathing type' + 'Roof Sheathing Condition'), and the moved answers follow
+            // (`_dec2About`: an old 'Roof sheathing' answer lands on 'Roof sheathing condition', never on 'Sheathing type'). Written back once.
+            if (insp.status != InspStatus.DONE) ChecklistEngine.dec2Upgrade(stored, currentSections, dec2Sections, noMerge)?.let { d ->
+                val moved = ChecklistEngine.dec2Answers(stored, d, saved)
+                saved = saved + moved
+                stored = d; migratedDefs[insp.id] = d
+                if (moved.isNotEmpty()) migratedAnswers[insp.id] = migratedAnswers[insp.id].orEmpty() + moved
+            }
+            // Then the moved Roof / Attic answers sit under their new keys only (old keys removed, a newer answer never overwritten).
+            if (insp.status != InspStatus.DONE) ChecklistEngine.dec2MoveAnswers(stored, saved).takeIf { it.isNotEmpty() }?.let { moved ->
+                saved = saved + moved
+                migratedAnswers[insp.id] = migratedAnswers[insp.id].orEmpty() + moved
+            }
             val defs = ChecklistEngine.upgradePickers(stored, currentSections, noMerge, legacySections)
             InspectionBundle(
                 inspection = insp,
@@ -220,7 +236,7 @@ class RoomRepository(
         repairedFindings.forEach { (id, l) -> dao.replaceFindings(id, user.id, l.mapIndexed { i, x -> FindingEntity(x.id, id, user.id, i, enc(Finding.serializer(), x)) }) }
         if (repairedFindings.isNotEmpty()) android.util.Log.i("VIMS-Findings", "Superseded photo findings removed in ${repairedFindings.size} inspection(s)")
         migratedAnswers.forEach { (id, m) -> dao.upsertAnswers(m.map { (sec, a) -> AnswerEntity(id, sec, user.id, enc(SectionAnswers.serializer(), a)) }) }
-        if (migratedDefs.isNotEmpty()) android.util.Log.i("VIMS-Checklist", "Checklist updated for ${migratedDefs.size} inspection(s) (Planned Maintenance / Nov 30), answers carried in ${migratedAnswers.size}")
+        if (migratedDefs.isNotEmpty()) android.util.Log.i("VIMS-Checklist", "Checklist updated for ${migratedDefs.size} inspection(s) (Planned Maintenance / Nov 30 / Dec 2), answers carried in ${migratedAnswers.size}")
         _inspections.value = bundles
         _userPhoto.value = user.photoFile
         val members = dao.usersInCompany(co.id)

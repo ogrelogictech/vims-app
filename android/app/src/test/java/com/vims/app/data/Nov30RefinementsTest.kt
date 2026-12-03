@@ -26,7 +26,8 @@ class Nov30RefinementsTest {
     private fun upgrade(defs: Map<String, SectionDef>, noMerge: Set<String> = emptySet()) = ChecklistEngine.nov30Upgrade(defs, config.sections, legacy, noMerge)
     private fun sigs(items: List<ItemDef>) = ChecklistEngine.keyed(items).map { (k, i) -> (k ?: "H:${i.header}") + "@" + i.type }
 
-    @Test fun data_version() = assertEquals("1.28.2", config.version)
+    // Shared v1.28.2 or later (Dec2AdjustmentsTest pins the current version).
+    @Test fun data_version() = assertTrue(config.version, config.version.split(".").map { it.toInt() }.let { (a, b, c) -> a > 1 || (a == 1 && (b > 28 || (b == 28 && c >= 2))) })
 
     /** v1.28.2 (client Dec 1): Detached Garage gets Garage's Manual operation and loses Romex. */
     @Test fun detachedGarage_matchesGarageChanges() {

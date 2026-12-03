@@ -31,8 +31,8 @@ android {
         applicationId = if (vimsStore) "com.ogrelogic.vimsinspectapp" else "com.vims.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "0.41.2"
+        versionCode = 46
+        versionName = "0.42.0"
         buildConfigField("String", "PLAY_LICENSE_KEY", "\"$vimsPlayLicenseKey\"")
     }
 

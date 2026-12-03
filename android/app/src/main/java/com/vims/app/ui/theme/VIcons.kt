@@ -123,6 +123,19 @@ object VIcons {
     val shed by lazy { s("shed") { icon("shed", "M3 21V9l9-6 9 6v12M9 21v-6h6v6") } }
     val deck by lazy { s("deck") { icon("deck", "M2 20h20M4 20V8M20 20V8M4 8h16M12 8v12") } }
 
+    /**
+     * Client Dec 2 (`warnOptions`, recalled panel brands): the recall warning triangle in its own colors (white inside, red outline,
+     * red lightning bolt), from [com.vims.app.util.RecallMark]. Show with `tint = Color.Unspecified`.
+     */
+    val recallWarning: ImageVector by lazy {
+        val m = com.vims.app.util.RecallMark
+        ImageVector.Builder("recallWarning", 24.dp, 24.dp, m.SIZE, m.SIZE)
+            .addPath(addPathNodes(m.pathData(m.triangle)), fill = SolidColor(Color(m.INSIDE)), stroke = SolidColor(Color(m.RED)),
+                strokeLineWidth = m.STROKE, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .addPath(addPathNodes(m.pathData(m.bolt)), fill = SolidColor(Color(m.RED)))
+            .build()
+    }
+
     /** Icons named in vims-checklists.json (`icon` on groups/sections). */
     fun named(name: String?) = when (name) {
         "info" -> info; "tree" -> tree; "sofa" -> sofa; "flask" -> flask; "list" -> list; "layers" -> layers

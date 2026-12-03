@@ -557,15 +557,24 @@ fun SelectBox(placeholder: String, options: List<String>, onSelect: (String) -> 
 
 /** [enabled] false (client Oct 25, locked wizard areas): dimmed, not tappable, disabled semantics; a selected chip shows unselected. */
 @Composable
-fun VChip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun VChip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, warn: Boolean = false) {
     val shape = RoundedCornerShape(22.dp)
     val sel = on && enabled
     Box(
         modifier.minimumInteractiveComponentSize().heightIn(min = 44.dp).widthIn(min = 48.dp).alpha(if (enabled) 1f else .45f).clip(shape)
             .background(if (sel) V.brand else if (enabled) V.paper else V.paper3).border(1.5.dp, if (sel) V.brand else V.line, shape)
-            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick).padding(horizontal = 15.dp, vertical = 9.dp),
+            .clickable(enabled = enabled, role = Role.Checkbox, onClick = onClick)
+            .padding(start = 15.dp, end = if (warn) 11.dp else 15.dp, top = 9.dp, bottom = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = T.ui(13.5.sp, FontWeight.Medium, if (sel) Color.White else if (enabled) V.ink2 else V.ink3)) }
+    ) {
+        val label = @Composable { Text(text, style = T.ui(13.5.sp, FontWeight.Medium, if (sel) Color.White else if (enabled) V.ink2 else V.ink3)) }
+        if (!warn) label()
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            label()
+            // Client Dec 2 (`warnOptions`, recalled panel brands): the red recall triangle at the right-hand side inside the button.
+            Icon(com.vims.app.ui.theme.VIcons.recallWarning, com.vims.app.util.RecallMark.DESCRIPTION, tint = Color.Unspecified, modifier = Modifier.size(19.dp))
+        }
+    }
 }
 
 /** One short "not used" note above locked options (wizard step 3, client Oct 25). */
@@ -588,15 +597,18 @@ fun ChipFlow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.()
 
 /** Single-select chip group: tap again to deselect (unless required). */
 @Composable
-fun SingleChips(options: List<String>, selected: String?, onSelect: (String?) -> Unit, required: Boolean = false, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SingleChips(options: List<String>, selected: String?, onSelect: (String?) -> Unit, required: Boolean = false, modifier: Modifier = Modifier, enabled: Boolean = true,
+                warn: (String) -> Boolean = { false }) {
     ChipFlow(modifier) {
-        options.forEach { o -> VChip(o, o == selected, { onSelect(if (o == selected && !required) null else o) }, enabled = enabled) }
+        options.forEach { o -> VChip(o, o == selected, { onSelect(if (o == selected && !required) null else o) }, enabled = enabled, warn = warn(o)) }
     }
 }
 
+/** [warn]: options that carry the recall warning mark (data v1.29 `warnOptions`). */
 @Composable
-fun MultiChips(options: List<String>, selected: Collection<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier, label: (String) -> String = { it }, enabled: Boolean = true) {
-    ChipFlow(modifier) { options.forEach { o -> VChip(label(o), o in selected, { onToggle(o) }, enabled = enabled) } }
+fun MultiChips(options: List<String>, selected: Collection<String>, onToggle: (String) -> Unit, modifier: Modifier = Modifier, label: (String) -> String = { it }, enabled: Boolean = true,
+               warn: (String) -> Boolean = { false }) {
+    ChipFlow(modifier) { options.forEach { o -> VChip(label(o), o in selected, { onToggle(o) }, enabled = enabled, warn = warn(o)) } }
 }
 
 /** Overall-condition segmented control (3-column grid, tap again to clear). */

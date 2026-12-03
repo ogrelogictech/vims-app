@@ -270,8 +270,25 @@ data class ItemDef(
      * snapshot) still on that type switches to the current type and placeholder ([ChecklistEngine.carry]); answers stay.
      */
     val typeChangedFrom: String? = null,
+    /**
+     * Data v1.29 `itemTypes.note` (client Dec 2): a short help line shown under the question, above the input (small, muted),
+     * and printed under the item's answer in the report ("14% or less is considered dry." on the moisture readings).
+     */
+    val note: String? = null,
+    /**
+     * Data v1.29 `itemTypes.warnOptions` (client Dec 2, panel brands with a permanent recall): these options show the red recall
+     * triangle inside their option button, and the report prints the same mark after the answer ([warns]).
+     */
+    val warnOptions: List<String>? = null,
+    /**
+     * Data v1.29 `itemTypes.optionRenames` (client Dec 2): {old option text: new option text}. A saved answer holding an old
+     * option is read as the new one ([ChecklistEngine.upgradeAnswers]); a saved copy's option list follows ([ChecklistEngine.carry]).
+     */
+    val optionRenames: Map<String, String>? = null,
 ) {
     val isHeader: Boolean get() = header != null
+    /** `warnOptions`: [option] gets the recall warning mark. */
+    fun warns(option: String): Boolean = warnOptions.orEmpty().contains(option)
     /** Decimal places a `num` item accepts while typing: 0 for `integer`, else `decimals` (default 2). */
     val numDecimals: Int get() = if (integer == true) 0 else (decimals ?: 2).coerceIn(0, 6)
     val isChoice: Boolean get() = type == "single" || type == "multi"
@@ -606,6 +623,15 @@ object ChecklistLoader {
         context.assets.open(LEGACY_NOV30_PATH).bufferedReader().use { json.decodeFromString(LegacyFile.serializer(), it.readText()) }
             .sections.associateBy { it.name }
     } catch (e: Exception) { android.util.Log.w("VIMS-Checklist", "v1.27.1 lists not loaded", e); emptyMap() }
+
+    /** Frozen v1.28.2 lists of the sections v1.29.0 restructured (client Dec 2, see the file's `_about`). */
+    const val LEGACY_DEC2_PATH = "legacy/checklists-v1.28.2-dec2.json"
+
+    /** v1.28.2 definitions by section name, for [ChecklistEngine.dec2Upgrade]. Empty (nothing upgraded) if the asset can't be read. */
+    fun loadDec2Legacy(context: Context): Map<String, SectionDef> = try {
+        context.assets.open(LEGACY_DEC2_PATH).bufferedReader().use { json.decodeFromString(LegacyFile.serializer(), it.readText()) }
+            .sections.associateBy { it.name }
+    } catch (e: Exception) { android.util.Log.w("VIMS-Checklist", "v1.28.2 lists not loaded", e); emptyMap() }
 
     /**
      * v1.12.0 definitions by section name, for [ChecklistEngine.upgradePickers] on inspections started before the v1.13.0

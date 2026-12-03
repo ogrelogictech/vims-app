@@ -129,9 +129,12 @@ fun LiHead(text: String) {
 }
 
 @Composable
-fun LiCard(q: String, content: @Composable () -> Unit) {
+fun LiCard(q: String, note: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.padding(bottom = 11.dp).fillMaxWidth().vCard().padding(horizontal = 15.dp, vertical = 14.dp)) {
-        Text(q, style = T.ui(14.5.sp, FontWeight.SemiBold, V.ink), modifier = Modifier.padding(bottom = 11.dp))
+        val n = note?.trim().orEmpty()
+        Text(q, style = T.ui(14.5.sp, FontWeight.SemiBold, V.ink), modifier = Modifier.padding(bottom = if (n.isEmpty()) 11.dp else 3.dp))
+        // Data v1.29 `note` (client Dec 2, moisture readings): a small muted help line under the question, above the input.
+        if (n.isNotEmpty()) Text(n, style = T.ui(12.5.sp, color = V.ink3, lineHeight = 17.sp), modifier = Modifier.padding(bottom = 10.dp))
         content()
     }
 }
@@ -239,7 +242,7 @@ private fun ItemCard(key: String, it: ItemDef, a: SectionAnswers, detail: Boolea
     val q = it.q.orEmpty()
     val input = a.inputs[key].orEmpty()
     val setInput: (String) -> Unit = { v -> edit { s -> s.copy(inputs = s.inputs + (key to v)) } }
-    LiCard(q) {
+    LiCard(q, it.note) {
         when (it.type) {
             // Data v1.12 `optionsFromCount`: Bathroom No. / Bedroom No. offer 1..n for this inspection's room count (live, so
             // a count changed later in Inspection info is followed); `defaultFromRoomNumber` pre-answers it (AppViewModel.prefillSection).
@@ -247,12 +250,12 @@ private fun ItemCard(key: String, it: ItemDef, a: SectionAnswers, detail: Boolea
                 edit { s -> s.copy(values = s.values + (key to listOfNotNull(v))) }
                 // Selecting (not deselecting) Concern(s) asks for the concern; deselecting never deletes a finding.
                 if (v != null && v != a.values[key]?.firstOrNull() && isConcern(v)) onConcern(q)
-            })
+            }, warn = it::warns)
             "multi" -> MultiChips(ChecklistEngine.choiceOptions(it, counts, a.values[key].orEmpty()), a.values[key].orEmpty(), { o ->
                 val on = o !in a.values[key].orEmpty()
                 edit { s -> val cur = s.values[key].orEmpty(); s.copy(values = s.values + (key to if (o in cur) cur - o else cur + o)) }
                 if (on && isConcern(o)) onConcern(q)
-            })
+            }, warn = it::warns)
             "date" -> PickerField(if (input.isBlank()) "" else Fmt.date(input), "Select date", VIcons.calendar, { pickDate(ctx, input, onPick = setInput) })
             "time" -> PickerField(if (input.isBlank()) "" else Fmt.time(input), "Select time", VIcons.clock, { pickTime(ctx, input, setInput) })
             else -> {
@@ -284,7 +287,7 @@ private fun ItemCard(key: String, it: ItemDef, a: SectionAnswers, detail: Boolea
 private fun AirReadingCard(key: String, it: ItemDef, a: SectionAnswers, actionPrefix: String, edit: ((SectionAnswers) -> SectionAnswers) -> Unit) {
     val level = a.inputs[key].orEmpty()
     val unit = it.unit.orEmpty()
-    LiCard(it.q.orEmpty()) {
+    LiCard(it.q.orEmpty(), it.note) {
         VInput(level, { v -> edit { s -> s.copy(inputs = s.inputs + (key to v)) } },
             placeholder = if (unit.isBlank()) "Level measured" else "Level ($unit)", keyboard = KeyboardType.Decimal,
             filter = { v -> Filters.number(v, it.numDecimals, Limits.CHECKLIST_NUM) }, error = Checks.level(level), imeAction = ImeAction.Done)
@@ -312,7 +315,7 @@ private fun CountChoiceCard(key: String, it: ItemDef, a: SectionAnswers, edit: (
     val counts = a.counts(key)
     val opts = it.options.orEmpty()
     val plain = opts.filter { o -> !it.hasCount(o) }
-    LiCard(it.q.orEmpty()) {
+    LiCard(it.q.orEmpty(), it.note) {
         if (plain.isNotEmpty()) MultiChips(plain, sel, { o -> edit { s -> CountChoice.tap(s, key, it, o) } })
         opts.filter { o -> it.hasCount(o) }.forEach { o ->
             Row(Modifier.padding(top = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -333,7 +336,7 @@ private fun CountChoiceCard(key: String, it: ItemDef, a: SectionAnswers, edit: (
 private fun NotesLineCard(key: String, it: ItemDef, a: SectionAnswers, edit: ((SectionAnswers) -> SectionAnswers) -> Unit) {
     val max = (it.maxLength ?: Limits.NOTES_LINE).coerceIn(1, 4000)
     val v = a.inputs[key].orEmpty()
-    LiCard(it.q.orEmpty()) {
+    LiCard(it.q.orEmpty(), it.note) {
         VInput(v, { t -> edit { s -> s.copy(inputs = s.inputs + (key to t)) } }, placeholder = it.placeholder ?: "Optional",
             multiline = true, minHeight = 48.dp, filter = { t -> Filters.base(t, max) }, contentDescription = it.q)
         if (v.length >= max - 40) Text("${v.length} / $max characters", style = T.mono(10.5.sp, color = if (v.length >= max) V.c1 else V.ink3),

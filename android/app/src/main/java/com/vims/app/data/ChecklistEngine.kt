@@ -253,7 +253,22 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
          * Returns null when nothing changes.
          */
         fun nov30Upgrade(defs: Map<String, SectionDef>, current: List<SectionDef>, legacy: Map<String, SectionDef>,
-                         noMerge: Set<String> = emptySet()): Map<String, SectionDef>? {
+                         noMerge: Set<String> = emptySet()): Map<String, SectionDef>? = restructure(defs, current, legacy, noMerge, ::nov30List)
+
+        /**
+         * Client Dec 2 (shared v1.29.0, `_dec2About`), the same way as [nov30Upgrade] against the frozen v1.28.2 lists ([legacy],
+         * `assets/legacy/checklists-v1.28.2-dec2.json`: Roof, Attic): Roof Install Workmanship / Roof Age / Remaining life estimate
+         * moved up after No. Layers (High Detail, out of the Parapet sub-header) and after Roof Material (Standard, same keys, only
+         * the order changed), and Attic's 'Sheathing type' added under Roof Sheathing with the old 'Roof sheathing' renamed and
+         * moved under the new 'Roof Sheathing Condition' header. An unedited 0.41.x tier (every saved line is a v1.28.2 or v1.29.0
+         * line) becomes the v1.29.0 list in the v1.29.0 order ([dec2List]); company-edited sections, foreign lines, state forms and
+         * notes stay as saved. Answers follow with [dec2Answers]. Returns null when nothing changes.
+         */
+        fun dec2Upgrade(defs: Map<String, SectionDef>, current: List<SectionDef>, legacy: Map<String, SectionDef>,
+                        noMerge: Set<String> = emptySet()): Map<String, SectionDef>? = restructure(defs, current, legacy, noMerge, ::dec2List)
+
+        private fun restructure(defs: Map<String, SectionDef>, current: List<SectionDef>, legacy: Map<String, SectionDef>, noMerge: Set<String>,
+                                list: (List<ItemDef>, List<ItemDef>, List<ItemDef>) -> List<ItemDef>): Map<String, SectionDef>? {
             if (defs.isEmpty() || legacy.isEmpty()) return null
             val byName = current.associateBy { it.name }
             var changed = false
@@ -261,23 +276,106 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 if (name in noMerge || d.form != null || d.notes) return@mapValues d
                 val live = byName[name] ?: return@mapValues d
                 val old = legacy[name] ?: return@mapValues d
-                val u = d.copy(items = nov30List(d.items, live.items, old.items),
-                    itemsHigh = d.itemsHigh?.let { h -> live.itemsHigh?.let { nov30List(h, it, old.itemsHigh ?: old.items) } ?: h })
+                val u = d.copy(items = list(d.items, live.items, old.items),
+                    itemsHigh = d.itemsHigh?.let { h -> live.itemsHigh?.let { list(h, it, old.itemsHigh ?: old.items) } ?: h })
                 if (u != d) changed = true
                 u
             }
             return if (changed) out else null
         }
 
+        /** Line signatures for [nov30List] / [dec2List]: "H:header" / "Q:header|question@type". */
+        private fun sigs(l: List<ItemDef>) = lineKeys(l).zip(l) { k, i -> if (i.isHeader) k else "$k@${i.type}" }
+
         /** One tier of [nov30Upgrade]: [current] when [saved] is an unedited [old] (v1.27.1) list the data restructured, else [saved]. */
         fun nov30List(saved: List<ItemDef>, current: List<ItemDef>, old: List<ItemDef>): List<ItemDef> {
             if (saved.isEmpty() || current.isEmpty() || old.isEmpty()) return saved
-            fun sigs(l: List<ItemDef>) = lineKeys(l).zip(l) { k, i -> if (i.isHeader) k else "$k@${i.type}" }
             val s = sigs(saved); val c = sigs(current)
             val allowed = sigs(old).toSet() + c
             if (s.any { it !in allowed }) return saved
             if (s.all { it in c }) return saved // nothing removed, retyped or moved: an additive change is [mergeAdded]'s job
             return current
+        }
+
+        /**
+         * One tier of [dec2Upgrade]: [current] when [saved] is made only of [old] (v1.28.2) and current lines and differs from
+         * [current] in its lines or their order (Roof Standard: the same lines, reordered), else [saved].
+         */
+        fun dec2List(saved: List<ItemDef>, current: List<ItemDef>, old: List<ItemDef>): List<ItemDef> {
+            if (saved.isEmpty() || current.isEmpty() || old.isEmpty()) return saved
+            val s = sigs(saved); val c = sigs(current)
+            if (s == c) return saved // same lines in the same order: options / notes are [upgradePickers]' job
+            val allowed = sigs(old).toSet() + c
+            if (s.any { it !in allowed }) return saved
+            return current
+        }
+
+        /**
+         * Client Dec 2 carry-over for the sections [dec2Upgrade] rebuilt, with the same rules as [nov30Answers]: a line that only moved
+         * (Roof "Parapet|Roof Age" → "|Roof Age") takes the old line's answers; a renamed line that also moved (Attic 'Roof sheathing'
+         * under Roof Sheathing → 'Roof sheathing condition' under Roof Sheathing Condition, its `renamedFrom`) takes the old line's
+         * answers, so they never land on the new 'Sheathing type'. Returns only the sections whose answers changed.
+         */
+        fun dec2Answers(before: Map<String, SectionDef>, after: Map<String, SectionDef>, answers: Map<String, SectionAnswers>): Map<String, SectionAnswers> =
+            nov30Answers(before, after, answers)
+
+        /**
+         * Client Dec 2: the answer keys v1.29.0 moved, per section, old "header|question" → new (High Detail). Only these lines:
+         * Roof's three items that left the Parapet sub-header, and Attic's 'Roof sheathing' (header and question both changed).
+         */
+        val DEC2_MOVES: Map<String, List<Pair<String, String>>> = mapOf(
+            "Roof" to listOf(
+                "Parapet|Roof Install Workmanship" to "|Roof Install Workmanship",
+                "Parapet|Roof Age" to "|Roof Age",
+                "Parapet|Remaining life estimate" to "|Remaining life estimate",
+            ),
+            "Attic" to listOf("Roof Sheathing|Roof sheathing" to "Roof Sheathing Condition|Roof sheathing condition"),
+        )
+
+        /**
+         * Client Dec 2 explicit carry-over of [DEC2_MOVES], after [nov30Upgrade] / [dec2Upgrade] rebuilt the saved list: in a section
+         * whose saved High Detail list now has the new line and no longer the old one, an answer under the old key moves to the new key
+         * (never overwriting an answer already given there, also one the inspector cleared) and the old key is removed, so the moved
+         * answer exists once and 'Roof sheathing' can only ever land on 'Roof sheathing condition'. Company-edited sections and lists that
+         * still have the old line are untouched. Returns only the sections whose answers changed (idempotent: nothing on the next load).
+         */
+        fun dec2MoveAnswers(defs: Map<String, SectionDef>, answers: Map<String, SectionAnswers>): Map<String, SectionAnswers> {
+            val out = mutableMapOf<String, SectionAnswers>()
+            answers.forEach { (section, a) ->
+                val moves = DEC2_MOVES[baseName(section)] ?: return@forEach
+                val d = savedDef(defs, section) ?: return@forEach
+                val keys = keyed(d.itemsHigh ?: return@forEach).mapNotNull { it.first }.toSet()
+                var r = a
+                moves.forEach { (old, new) ->
+                    if (new !in keys || old in keys) return@forEach
+                    if (old !in r.values && old !in r.inputs) return@forEach
+                    var values = r.values
+                    var inputs = r.inputs
+                    r.values[old]?.let { v -> if (new !in values) values = values + (new to v) }
+                    r.inputs[old]?.let { v -> if (new !in inputs) inputs = inputs + (new to v) }
+                    r = r.copy(values = values - old, inputs = inputs - old)
+                }
+                if (r != a) out[section] = r
+            }
+            return out
+        }
+
+        /**
+         * Client Dec 2 for a company's checklist copy ([SectionOverride], High Detail Roof): Roof Install Workmanship, Roof Age and
+         * Remaining life estimate still under the Parapet sub-header move up to right after No. Layers, in their order, as in
+         * v1.29.0 (so the copy's answer keys match the VIMS list). Anything else the company changed stays; a copy without No. Layers or
+         * without those lines under Parapet is left as it is.
+         */
+        fun dec2MoveRoofLines(list: List<ItemDef>): List<ItemDef> {
+            val k = keyed(list)
+            val moving = DEC2_MOVES.getValue("Roof").map { it.first }.toSet()
+            val idx = k.indices.filter { k[it].first in moving }
+            val anchor = k.indexOfFirst { it.first == "|No. Layers" }
+            if (idx.isEmpty() || anchor < 0) return list
+            val items = idx.map { list[it] }
+            val rest = list.filterIndexed { i, _ -> i !in idx }
+            val at = rest.indexOf(list[anchor]) + 1
+            return rest.take(at) + items + rest.drop(at)
         }
 
         /**
@@ -348,8 +446,12 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                         if (kept.isNotEmpty()) r = r.copy(values = r.values + (key to kept))
                     }
                     else -> {
-                        // Moved (header renamed): exactly one removed line with the same question and type.
-                        val (ok, _) = gone.filter { (_, i) -> i.q == item.q && i.type == item.type }.singleOrNull() ?: return@forEach
+                        // Moved (header renamed): exactly one removed line with the same question and type. Client Dec 2: else, for
+                        // an item renamed and moved at once ('Roof sheathing' → 'Roof sheathing condition' under a new header), exactly
+                        // one removed line with its `renamedFrom` label and type. A new item ('Sheathing type') matches neither.
+                        val same = gone.filter { (_, i) -> i.q == item.q && i.type == item.type }
+                        val from = item.renamedFrom?.takeIf { same.isEmpty() && it.isNotBlank() }
+                        val (ok, _) = (if (from != null) gone.filter { (_, i) -> i.q == from && i.type == item.type } else same).singleOrNull() ?: return@forEach
                         r.values[ok]?.let { v -> r = r.copy(values = r.values + (key to v)) }
                         r.inputs[ok]?.let { v -> r = r.copy(inputs = r.inputs + (key to v)) }
                     }
@@ -470,6 +572,12 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                         i = i.copy(type = c.type, placeholder = c.placeholder, integer = c.integer, decimals = c.decimals, typeChangedFrom = c.typeChangedFrom)
                     if (c.optionsFromCount != null && i.optionsFromCount == null && i.type == "single" && c.type == "single")
                         i = i.copy(optionsFromCount = c.optionsFromCount, defaultFromRoomNumber = c.defaultFromRoomNumber)
+                    // Data v1.29 `optionRenames` (client Dec 2): a saved copy's renamed options take the new text in place ("Zinsco" →
+                    // "Zinsco/GTE", "Zinsco ⚠" → "Zinsco/GTE"), also in a company's copy, so the answers read as renamed still match an
+                    // option; then the added ones (Stab-Lok, Challenger) join below like any other options that only grew.
+                    val ren = c.optionRenames
+                    if (!ren.isNullOrEmpty() && i.isChoice && c.type == i.type && i.options.orEmpty().any { it in ren })
+                        i = i.copy(options = i.options!!.map { ren[it] ?: it }.distinct())
                     val mine = i.options
                     val theirs = c.options
                     if (options && i.isChoice && c.type == i.type && mine != null && theirs != null && theirs.containsAll(mine) && theirs.size > mine.size)
@@ -496,8 +604,17 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 val all = cur.items + cur.itemsHigh.orEmpty()
                 // Data v1.13 `replaces` (client Oct 30): the old receptacle lines of a company's copy become the combined
                 // Receptacles item in the same place (each tier against the same tier of the VIMS data).
-                val n = ov.copy(items = ov.items?.let { replaceItems(carry(it, all, options = false), cur.items) },
-                    itemsHigh = ov.itemsHigh?.let { replaceItems(carry(it, all, options = false), cur.itemsHigh ?: cur.items) })
+                // Client Dec 2 (data v1.29): the copy's lines also take the data's `note` / `warnOptions` / `optionRenames` (renamed options
+                // follow in [carry]), and a High Detail Roof copy gets the three lines that moved up after No. Layers ([dec2MoveRoofLines]).
+                fun shown(l: List<ItemDef>, tier: List<ItemDef>): List<ItemDef> {
+                    val now = (tier + all).filter { it.q != null }.groupBy { it.q!! }.mapValues { it.value.first() }
+                    return l.map { i -> i.q?.let { now[it] }?.let { c -> display(i, c) } ?: i }
+                }
+                val n = ov.copy(items = ov.items?.let { shown(replaceItems(carry(it, all, options = false), cur.items), cur.items) },
+                    itemsHigh = ov.itemsHigh?.let { h ->
+                        val tier = cur.itemsHigh ?: cur.items
+                        shown(replaceItems(carry(h, all, options = false), tier), tier).let { if (name == "Roof") dec2MoveRoofLines(it) else it }
+                    })
                 if (n != ov) changed = true
                 n
             }
@@ -534,7 +651,7 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                 splitTargets(i)?.let { return@flatMap it }
                 if (q !in now && LEGACY_SPLIT_COMPANION[q] in splitting) return@flatMap emptyList()
                 val c = now[q] ?: return@flatMap listOf(i)
-                listOf(when {
+                listOf(display(when {
                     i.type == "text" && (c.type == "date" || c.type == "time") -> i.copy(type = c.type, placeholder = null)
                     i.type == "text" && c.type == "num" -> i.copy(type = "num", placeholder = c.placeholder, integer = c.integer, decimals = c.decimals)
                     // The placeholder follows the new limit too (Radon High Detail "e.g. 2.7" → "e.g. 2.75", client Nov 30).
@@ -543,8 +660,22 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                     // Client Nov 30 (data v1.28.0): Indoor Air Quality levels take 3 decimals (airReading `decimals`).
                     i.isAirReading && c.isAirReading && i.decimals != c.decimals -> i.copy(decimals = c.decimals)
                     else -> i
-                })
+                }, c))
             }
+        }
+
+        /**
+         * Data v1.29 (client Dec 2): fields that only change how a line is shown and printed follow the data onto a saved line of the
+         * same label and type — the help `note` (moisture readings), the recall `warnOptions` and the `optionRenames` (panel brand) —
+         * so inspections saved before get them, also in company-edited sections. Answers and options are untouched here.
+         */
+        private fun display(i: ItemDef, c: ItemDef): ItemDef {
+            if (i.type != c.type) return i
+            var u = i
+            if (c.note != null && u.note != c.note) u = u.copy(note = c.note)
+            if (u.isChoice && c.warnOptions != null && u.warnOptions != c.warnOptions) u = u.copy(warnOptions = c.warnOptions)
+            if (u.isChoice && c.optionRenames != null && u.optionRenames != c.optionRenames) u = u.copy(optionRenames = c.optionRenames)
+            return u
         }
 
         /**
@@ -585,6 +716,15 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                         val t = r.inputs[old]
                         // `key !in`: an answer the inspector cleared stays cleared; the old key is still there on every load.
                         if (t != null && key !in r.inputs) { r = r.copy(inputs = r.inputs + (key to t)); changed = true }
+                    }
+                    // Data v1.29 `optionRenames` (client Dec 2): a saved answer holding an old option is read as the new one — shown
+                    // selected and printed with the new text, and saved in the new form with the section's next edit.
+                    k.forEach { (key, item) ->
+                        val ren = item.optionRenames?.takeIf { key != null && item.isChoice && it.isNotEmpty() } ?: return@forEach
+                        val v = r.values[key!!] ?: return@forEach
+                        if (v.none { it in ren }) return@forEach
+                        r = r.copy(values = r.values + (key to v.map { ren[it] ?: it }.distinct()))
+                        changed = true
                     }
                 }
                 r
