@@ -1186,7 +1186,7 @@
   Object.assign(SEC,{
     'Landscaping':{pics:['Front Yard','Left Side Yard','Right Side Yard','Back Yard 1','Back Yard 2','Fence','Driveway','Any Debris','Retaining Wall','Concerns'],items:L(['Fence Type','Front Gate','Other Gate','Grading','Landscaping','Vegetation','Water Feature','Brush Fire Defensible Space','Surface Drainage','Wall','Retaining Wall','Driveway','Walk Ways','Bushes','Trees','Electrical Receptacles','Sprinkler System'])},
     'Exterior Walls':{pics:['Front','Left Side','Right Side','Back','Chimney','Concerns'],items:L(['Siding Material','Soffits','Trim','Rain Gutters','Water Down Spouts','Windows','Lintels','Concrete Sidewalk','Front Steps','Front Porch','Doorbell','Exterior Doors','Chimney','Foundation Type','Exterior Foundation','Dryer Exhaust Vent','Hose Bib(s)','Lighting','Electrical Receptacles','Mail Box'])},
-    'Roof':{pics:['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'],items:[{q:'Did the inspector walk the roof?',t:'single',o:['Yes','No']},{q:'Reason (if not walked)',t:'single',o:['Too tall / steep','Heat unsafe','Snow covered','Raining','Windy','Build restrictions']}].concat(L(['Roof Type','Roof Material','Roof Install Workmanship','Roof Age','Parapet','Saddles Condition','Chimney','Cricket in Place','Roof Penetrations','Roof Vents','Sky Light','Roof Flashing','Ice Dam Potential Areas','Fascia','Dormer(s)','Tree in Contact','Moss / Mold or Mildew','Swamp Cooler','Solar Panels']))},
+    'Roof':{pics:['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'],items:[{q:'Did the inspector walk the roof?',t:'single',o:['Yes','No']},{q:'Reason (if not walked)',t:'single',o:['Too tall / steep','Heat unsafe','Snow covered','Raining','Windy','Builder restrictions']}].concat(L(['Roof Type','Roof Material','Roof Install Workmanship','Roof Age','Parapet','Saddles Condition','Chimney','Cricket in Place','Roof Penetrations','Roof Vents','Sky Light','Roof Flashing','Ice Dam Potential Areas','Fascia','Dormer(s)','Tree in Contact','Moss / Mold or Mildew','Swamp Cooler','Solar Panels']))},
     'Chimney':{pics:['Chimney','Crown','Flue & Lining','Mantle','Firebox','Damper'],items:[
       {q:'Material (outside)',t:'single',o:['Metal','Masonry','Stone','Enclosed']},
       {q:'Chimney is plumb',t:'single',o:['Yes','No']},{q:'Properly attached to structure',t:'single',o:['Yes','No']},
@@ -1922,7 +1922,7 @@ SEC['Outbuilding – Car Port'].itemsHigh=[
 SEC['Roof'].picsHigh=['North Side','East Side','West Side','South Side','Chimney','Sky Light','Utility penetrations','Concerns'];
 SEC['Roof'].itemsHigh=[
   {q:'Did the Inspector walk the roof',t:'single',o:['Yes','No']},
-  {q:'If not walked, reason',t:'multi',o:['To Tall/High/Steep','Heat','Unsafe','Snow Covered','Raining','Windy','Build Restrictions']},
+  {q:'If not walked, reason',t:'multi',o:['To Tall/High/Steep','Heat','Unsafe','Snow Covered','Raining','Windy','Builder Restrictions']},
   {q:'Roof Type',t:'single',o:['Gable','Hip','A-Frame','Low Slop/Flat','Mansard']},
   {q:'Roof Material',t:'single',o:['Asphalt Shingles','Architectural Shingles','Metal','Membrane','Ceramic Tile','Stone Tiles','Tar & Gravel','Fiber Glass']},
   {q:'Roof condition',t:'multi',o:['Like New','Good','Showing Age','Lifting Shingles','Granule Loss','Cracked','Missing Shingles','Damage','Signs of leaks']},
