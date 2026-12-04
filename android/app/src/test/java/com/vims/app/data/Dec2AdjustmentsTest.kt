@@ -44,13 +44,13 @@ class Dec2AdjustmentsTest {
         return up to ChecklistEngine.upgradeAnswers(up, saved)
     }
 
-    @Test fun data_version() = assertEquals("1.29.0", config.version)
+    @Test fun data_version() = assertEquals("1.29.1", config.version)
 
     /* ---------------------------------------------------------------- data */
 
     @Test fun roof_buildRestrictions_bothDepths() {
-        assertTrue("Build restrictions" in item(cur("Roof").items, "", "Reason (if not walked)").options.orEmpty())
-        assertTrue("Build Restrictions" in item(high("Roof"), "", "If not walked, reason").options.orEmpty())
+        assertTrue("Builder restrictions" in item(cur("Roof").items, "", "Reason (if not walked)").options.orEmpty())
+        assertTrue("Builder Restrictions" in item(high("Roof"), "", "If not walked, reason").options.orEmpty())
     }
 
     @Test fun roof_installAgeRemainingLife_movedUp() {
@@ -280,6 +280,24 @@ class Dec2AdjustmentsTest {
         // Unchanged answers and new ones are left alone; running it again changes nothing.
         val again = ChecklistEngine.upgradeAnswers(defs, ans)
         assertTrue(again === ans)
+    }
+
+    /** Client Dec 4 (v1.29.1): "Build Restrictions" was meant to be "Builder Restrictions"; a 0.42.0 inspection's saved list and answer take the new text. */
+    @Test fun roof_builderRestrictions_renamesSavedAnswers() {
+        val old042 = cur("Roof").let { s ->
+            fun back(l: List<ItemDef>) = l.map { i -> when (i.q) {
+                "Reason (if not walked)" -> i.copy(options = i.options!!.map { if (it == "Builder restrictions") "Build restrictions" else it }, optionRenames = null)
+                "If not walked, reason" -> i.copy(options = i.options!!.map { if (it == "Builder Restrictions") "Build Restrictions" else it }, optionRenames = null)
+                else -> i
+            } }
+            s.copy(items = back(s.items), itemsHigh = back(s.itemsHigh!!))
+        }
+        val a = SectionAnswers(values = mapOf("|Reason (if not walked)" to listOf("Build restrictions"), "|If not walked, reason" to listOf("Heat", "Build Restrictions")))
+        val (defs, ans) = load(mapOf("Roof" to old042), mapOf("Roof" to a))
+        assertEquals(listOf("Builder restrictions"), ans.getValue("Roof").values["|Reason (if not walked)"])
+        assertEquals(listOf("Heat", "Builder Restrictions"), ans.getValue("Roof").values["|If not walked, reason"])
+        assertEquals(item(high("Roof"), "", "If not walked, reason").options, item(defs.getValue("Roof").itemsHigh!!, "", "If not walked, reason").options)
+        assertEquals(item(cur("Roof").items, "", "Reason (if not walked)").options, item(defs.getValue("Roof").items, "", "Reason (if not walked)").options)
     }
 
     @Test fun panelBrand_companyEdited_renamesButKeepsItsList() {

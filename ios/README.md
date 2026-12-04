@@ -1269,3 +1269,9 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - **Testing**: `VIMSUITests/Dec2UITests` (moisture note position, panel brand marks and old Zinsco selected at both depths, Attic sheathing); DEBUG `-dec2Seed`
   (two inspections stored the way 0.41.x stored them; `-dec2Standard` opens the Standard one) and `-dec2Status` (DEC2TEST lines, including the generated PDF's text) in
   `App/DebugDec2.swift`. Verified on a throwaway iPhone 17 simulator by upgrading a real 0.41.2 (45) build seeded with `-dec2Seed` in place: `failures=0`.
+
+### iOS 0.42.1 (47) — Roof "Builder Restrictions" (shared v1.29.1)
+
+- Client Dec 4 spelling fix: the Roof reason is "Builder Restrictions" (High) / "Builder restrictions" (Standard), not "Build …". Data only: the JSON's
+  `optionRenames` carries an answer saved by 0.42.0 through `migratingOptionRenames` (shown selected, printed and saved with the new text); company copies get
+  the option renamed (`ChecklistCatalog.syncingDec2`). `-dec2Status` checks the new text.

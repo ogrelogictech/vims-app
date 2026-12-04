@@ -103,9 +103,9 @@ extension DebugLaunch {
         }
         let noted = cfg.sections.flatMap { s in (s.items + (s.itemsHigh ?? [])).compactMap { $0.noteText } }
         check("six moisture readings carry the note", noted.count == 6 && noted.allSatisfy { $0 == dec2Note }, "\(noted.count)")
-        check("Roof High 'Build Restrictions', Standard 'Build restrictions'",
-              jsonItems("Roof", high: true).contains { ($0.item.options ?? []).contains("Build Restrictions") }
-              && jsonItems("Roof", high: false).contains { ($0.item.options ?? []).contains("Build restrictions") })
+        check("Roof High 'Builder Restrictions', Standard 'Builder restrictions'",
+              jsonItems("Roof", high: true).contains { ($0.item.options ?? []).contains("Builder Restrictions") }
+              && jsonItems("Roof", high: false).contains { ($0.item.options ?? []).contains("Builder restrictions") })
 
         // 1. The seeded (or upgraded) inspections: what each changed page shows and prints.
         func view(_ insp: Inspection, _ sec: String) -> (keyed: [KeyedItem], a: SectionAnswers) {
