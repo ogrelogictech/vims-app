@@ -1275,3 +1275,9 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - Client Dec 4 spelling fix: the Roof reason is "Builder Restrictions" (High) / "Builder restrictions" (Standard), not "Build …". Data only: the JSON's
   `optionRenames` carries an answer saved by 0.42.0 through `migratingOptionRenames` (shown selected, printed and saved with the new text); company copies get
   the option renamed (`ChecklistCatalog.syncingDec2`). `-dec2Status` checks the new text.
+
+### iOS 0.42.2 (48) — one amp list (shared v1.29.2)
+
+- Client Dec 6: Outside Utilities "AMP rating" (High) and Electrical "Amp load" (both depths) offer 60, 100, 125, 150, 200, 200+. Data only. A saved "400"
+  reads as "200+" through the JSON's `optionRenames` (`migratingOptionRenames`); a saved "Other" / "Not visible" is kept and printed as saved. `-dec2Status`
+  checks the three lists. Verified on a throwaway iPhone 17 simulator with `-skipLogin -screen section -dec2Seed -dec2Status`: 40 PASS, `failures=0`.

@@ -44,7 +44,7 @@ class Dec2AdjustmentsTest {
         return up to ChecklistEngine.upgradeAnswers(up, saved)
     }
 
-    @Test fun data_version() = assertEquals("1.29.1", config.version)
+    @Test fun data_version() = assertEquals("1.29.2", config.version)
 
     /* ---------------------------------------------------------------- data */
 
@@ -298,6 +298,30 @@ class Dec2AdjustmentsTest {
         assertEquals(listOf("Heat", "Builder Restrictions"), ans.getValue("Roof").values["|If not walked, reason"])
         assertEquals(item(high("Roof"), "", "If not walked, reason").options, item(defs.getValue("Roof").itemsHigh!!, "", "If not walked, reason").options)
         assertEquals(item(cur("Roof").items, "", "Reason (if not walked)").options, item(defs.getValue("Roof").items, "", "Reason (if not walked)").options)
+    }
+
+    /** Client Dec 6 (v1.29.2): one amp list everywhere, 60, 100, 125, 150, 200, 200+. */
+    @Test fun ampOptions_sameEverywhere() {
+        val amps = listOf("60", "100", "125", "150", "200", "200+")
+        fun opts(items: List<ItemDef>, q: String) = items.filter { it.q == q }.also { assertEquals(1, it.size) }.single().options
+        assertEquals(amps, opts(high("Outside Utilities"), "AMP rating"))
+        assertEquals(amps, opts(cur("Electrical").items, "Amp load"))
+        assertEquals(amps, opts(high("Electrical"), "Amp load"))
+    }
+
+    /** Client Dec 6 (v1.29.2): an Outside Utilities "AMP rating" of 400 saved by 0.42.x reads as "200+"; a saved "Other" is kept. */
+    @Test fun ampRating_saved400_readsAs200plus() {
+        val key = ChecklistEngine.keyed(high("Outside Utilities")).first { (_, i) -> i.q == "AMP rating" }.first!!
+        val old = cur("Outside Utilities").let { s ->
+            s.copy(itemsHigh = s.itemsHigh!!.map { i -> if (i.q == "AMP rating") i.copy(options = listOf("60", "100", "125", "150", "200", "400", "Other"), optionRenames = null) else i })
+        }
+        val (defs, ans) = load(mapOf("Outside Utilities" to old), mapOf("Outside Utilities" to SectionAnswers(values = mapOf(key to listOf("400")))))
+        assertEquals(listOf("200+"), ans.getValue("Outside Utilities").values[key])
+        val saved = ChecklistEngine.keyed(defs.getValue("Outside Utilities").itemsHigh!!).first { (k, _) -> k == key }.second
+        assertTrue("200+" in saved.options.orEmpty())
+        assertTrue("400" !in saved.options.orEmpty())
+        val (_, kept) = load(mapOf("Outside Utilities" to old), mapOf("Outside Utilities" to SectionAnswers(values = mapOf(key to listOf("Other")))))
+        assertEquals(listOf("Other"), kept.getValue("Outside Utilities").values[key])
     }
 
     @Test fun panelBrand_companyEdited_renamesButKeepsItsList() {

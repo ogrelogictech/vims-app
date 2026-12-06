@@ -979,3 +979,8 @@ Gmail on Android sends any attachment over 25 MB as a Google Drive link. `androi
 
 - Client Dec 4 spelling fix: the Roof reason is "Builder Restrictions" (High Detail) / "Builder restrictions" (Standard), not "Build …". Data only: `optionRenames` {"Build Restrictions": "Builder Restrictions"} / {"Build restrictions": "Builder restrictions"} carries an answer saved by 0.42.0 (shown selected, printed and saved with the new text) and renames the option in saved checklists and company copies.
 - Tests: `Dec2AdjustmentsTest` pins data 1.29.1; `roof_builderRestrictions_renamesSavedAnswers` loads a 0.42.0 Roof snapshot with the old option saved at both depths.
+
+## v0.42.2 (48): one amp list (shared v1.29.2)
+
+- Client Dec 6: Outside Utilities "AMP rating" (High Detail) and Electrical "Amp load" (both depths) all offer 60, 100, 125, 150, 200, 200+. Data only. Outside Utilities loses "400" and "Other"; `optionRenames` {"400": "200+"} carries a saved 400 (shown selected, printed and saved as "200+"). Electrical gains "125" and loses "Not visible" / "Listing not visible". A saved "Other" or "Not visible" is kept and printed as saved; it just shows no option selected. The Standard Outside Utilities "AMP Rating" (Reviewed / N/A / Concerns) is a condition item and is unchanged.
+- Tests: `Dec2AdjustmentsTest` pins data 1.29.2; `ampOptions_sameEverywhere`, `ampRating_saved400_readsAs200plus` (also keeps a saved "Other"). All 211 unit tests pass.
