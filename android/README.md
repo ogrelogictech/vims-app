@@ -984,3 +984,8 @@ Gmail on Android sends any attachment over 25 MB as a Google Drive link. `androi
 
 - Client Dec 6: Outside Utilities "AMP rating" (High Detail) and Electrical "Amp load" (both depths) all offer 60, 100, 125, 150, 200, 200+. Data only. Outside Utilities loses "400" and "Other"; `optionRenames` {"400": "200+"} carries a saved 400 (shown selected, printed and saved as "200+"). Electrical gains "125" and loses "Not visible" / "Listing not visible". A saved "Other" or "Not visible" is kept and printed as saved; it just shows no option selected. The Standard Outside Utilities "AMP Rating" (Reviewed / N/A / Concerns) is a condition item and is unchanged.
 - Tests: `Dec2AdjustmentsTest` pins data 1.29.2; `ampOptions_sameEverywhere`, `ampRating_saved400_readsAs200plus` (also keeps a saved "Other"). All 211 unit tests pass.
+
+## v0.42.3 (49): "Unable to determine amperage" (shared v1.29.3)
+
+- Client Dec 6 (later): every amp list (Outside Utilities "AMP rating" High Detail, Electrical "Amp load" both depths) ends with "Unable to determine amperage", the old "Not visible" reworded. `optionRenames` carries a saved Electrical "Not visible" (Standard) / "Listing not visible" (High) to it.
+- Tests: `Dec2AdjustmentsTest` pins data 1.29.3; `ampLoad_savedNotVisible_readsAsUnableToDetermine`. All 212 unit tests pass.

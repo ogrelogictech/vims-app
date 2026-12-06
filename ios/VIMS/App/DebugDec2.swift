@@ -106,8 +106,8 @@ extension DebugLaunch {
         check("Roof High 'Builder Restrictions', Standard 'Builder restrictions'",
               jsonItems("Roof", high: true).contains { ($0.item.options ?? []).contains("Builder Restrictions") }
               && jsonItems("Roof", high: false).contains { ($0.item.options ?? []).contains("Builder restrictions") })
-        let amps = ["60", "100", "125", "150", "200", "200+"]
-        check("amp options 60…200+ on Outside Utilities 'AMP rating' (High) and Electrical 'Amp load' (both depths)",
+        let amps = ["60", "100", "125", "150", "200", "200+", "Unable to determine amperage"]
+        check("amp options 60…200+, Unable to determine amperage on Outside Utilities 'AMP rating' (High) and Electrical 'Amp load' (both depths)",
               jsonItems("Outside Utilities", high: true).first { $0.item.q == "AMP rating" }?.item.options == amps
               && jsonItems("Electrical", high: true).first { $0.item.q == "Amp load" }?.item.options == amps
               && jsonItems("Electrical", high: false).first { $0.item.q == "Amp load" }?.item.options == amps)

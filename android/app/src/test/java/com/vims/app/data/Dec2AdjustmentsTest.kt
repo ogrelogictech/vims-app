@@ -44,7 +44,7 @@ class Dec2AdjustmentsTest {
         return up to ChecklistEngine.upgradeAnswers(up, saved)
     }
 
-    @Test fun data_version() = assertEquals("1.29.2", config.version)
+    @Test fun data_version() = assertEquals("1.29.3", config.version)
 
     /* ---------------------------------------------------------------- data */
 
@@ -300,9 +300,9 @@ class Dec2AdjustmentsTest {
         assertEquals(item(cur("Roof").items, "", "Reason (if not walked)").options, item(defs.getValue("Roof").items, "", "Reason (if not walked)").options)
     }
 
-    /** Client Dec 6 (v1.29.2): one amp list everywhere, 60, 100, 125, 150, 200, 200+. */
+    /** Client Dec 6 (v1.29.2 / v1.29.3): one amp list everywhere, 60, 100, 125, 150, 200, 200+, Unable to determine amperage. */
     @Test fun ampOptions_sameEverywhere() {
-        val amps = listOf("60", "100", "125", "150", "200", "200+")
+        val amps = listOf("60", "100", "125", "150", "200", "200+", "Unable to determine amperage")
         fun opts(items: List<ItemDef>, q: String) = items.filter { it.q == q }.also { assertEquals(1, it.size) }.single().options
         assertEquals(amps, opts(high("Outside Utilities"), "AMP rating"))
         assertEquals(amps, opts(cur("Electrical").items, "Amp load"))
@@ -322,6 +322,21 @@ class Dec2AdjustmentsTest {
         assertTrue("400" !in saved.options.orEmpty())
         val (_, kept) = load(mapOf("Outside Utilities" to old), mapOf("Outside Utilities" to SectionAnswers(values = mapOf(key to listOf("Other")))))
         assertEquals(listOf("Other"), kept.getValue("Outside Utilities").values[key])
+    }
+
+    /** Client Dec 6 (v1.29.3): a saved Electrical "Not visible" (Standard) / "Listing not visible" (High) reads as "Unable to determine amperage". */
+    @Test fun ampLoad_savedNotVisible_readsAsUnableToDetermine() {
+        val u = "Unable to determine amperage"
+        val old = cur("Electrical").let { s ->
+            fun back(l: List<ItemDef>, was: String) = l.map { i -> if (i.q == "Amp load") i.copy(options = listOf("60", "100", "150", "200", "200+", was), optionRenames = null) else i }
+            s.copy(items = back(s.items, "Not visible"), itemsHigh = back(s.itemsHigh!!, "Listing not visible"))
+        }
+        val std = ChecklistEngine.keyed(cur("Electrical").items).first { (_, i) -> i.q == "Amp load" }.first!!
+        val hd = ChecklistEngine.keyed(high("Electrical")).first { (_, i) -> i.q == "Amp load" }.first!!
+        val (defs, ans) = load(mapOf("Electrical" to old), mapOf("Electrical" to SectionAnswers(values = mapOf(std to listOf("Not visible"), hd to listOf("Listing not visible")))))
+        assertEquals(listOf(u), ans.getValue("Electrical").values[std])
+        assertEquals(listOf(u), ans.getValue("Electrical").values[hd])
+        assertTrue(u in ChecklistEngine.keyed(defs.getValue("Electrical").itemsHigh!!).first { (k, _) -> k == hd }.second.options.orEmpty())
     }
 
     @Test fun panelBrand_companyEdited_renamesButKeepsItsList() {

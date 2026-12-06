@@ -1281,3 +1281,8 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - Client Dec 6: Outside Utilities "AMP rating" (High) and Electrical "Amp load" (both depths) offer 60, 100, 125, 150, 200, 200+. Data only. A saved "400"
   reads as "200+" through the JSON's `optionRenames` (`migratingOptionRenames`); a saved "Other" / "Not visible" is kept and printed as saved. `-dec2Status`
   checks the three lists. Verified on a throwaway iPhone 17 simulator with `-skipLogin -screen section -dec2Seed -dec2Status`: 40 PASS, `failures=0`.
+
+### iOS 0.42.3 (49) — "Unable to determine amperage" (shared v1.29.3)
+
+- Client Dec 6 (later): every amp list ends with "Unable to determine amperage" (the old "Not visible", reworded), at both depths; the JSON's `optionRenames`
+  carries a saved Electrical "Not visible" / "Listing not visible" to it. `-dec2Status` checks the lists: 40 PASS, `failures=0` on a throwaway iPhone 17 simulator.
