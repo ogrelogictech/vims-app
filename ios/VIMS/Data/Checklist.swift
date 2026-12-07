@@ -45,6 +45,11 @@ struct ChecklistCatalog {
         // Data v1.29 (client Dec 2): moved items, notes, recall marks and renamed options, matched per depth list (sub-headers).
         out.items = Self.syncingDec2(out.items, json: json.items)
         if let mh = out.itemsHigh { out.itemsHigh = Self.syncingDec2(mh, json: json.itemsHigh ?? []) }
+        if saved {
+            // v1.29.4 `optionsReplace` (client Dec 7): an inspection's saved list takes the current amp options.
+            out.items = Self.replacingOptions(out.items, json: json.items)
+            if let mh = out.itemsHigh { out.itemsHigh = Self.replacingOptions(mh, json: json.itemsHigh ?? []) }
+        }
         if !saved {
             out.items = Self.swappingReplaced(out.items, json: json.items)
             if let mh = out.itemsHigh { out.itemsHigh = Self.swappingReplaced(mh, json: json.itemsHigh ?? []) }
@@ -152,6 +157,20 @@ struct ChecklistCatalog {
                     if !renamed.contains(n) { renamed.append(n) }
                 }
                 if renamed != opts { opts = renamed; out[i].options = opts }
+            }
+        }
+        return out
+    }
+
+    /// v1.29.4 `optionsReplace`: the matching item (same sub-header, question and kind) of an inspection's saved list takes the
+    /// JSON's options. Answers are untouched; one no longer listed still prints as saved.
+    static func replacingOptions(_ mine: [ItemDef], json: [ItemDef]) -> [ItemDef] {
+        var out = mine
+        let jh = headers(json), oh = headers(out)
+        for (ji, j) in json.enumerated() where !j.isHeader && j.optionsReplace == true {
+            for i in out.indices where out[i].header == nil && out[i].q == j.q && oh[i] == jh[ji] && out[i].kind == j.kind && out[i].options != j.options {
+                out[i].options = j.options
+                out[i].optionsReplace = true
             }
         }
         return out

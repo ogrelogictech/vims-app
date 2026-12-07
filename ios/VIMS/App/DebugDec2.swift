@@ -110,7 +110,20 @@ extension DebugLaunch {
         check("amp options 60…200+, Unable to determine amperage on Outside Utilities 'AMP rating' (High) and Electrical 'Amp load' (both depths)",
               jsonItems("Outside Utilities", high: true).first { $0.item.q == "AMP rating" }?.item.options == amps
               && jsonItems("Electrical", high: true).first { $0.item.q == "Amp load" }?.item.options == amps
-              && jsonItems("Electrical", high: false).first { $0.item.q == "Amp load" }?.item.options == amps)
+              && jsonItems("Electrical", high: false).first { $0.item.q == "Amp load" }?.item.options == amps
+              && jsonItems("Outside Utilities", high: false).first { $0.item.q == "AMP Rating" }?.item.options == amps)
+        // v1.29.4 `optionsReplace` (client Dec 7): an inspection's saved Outside Utilities list from before takes the current one.
+        if let json = cfg.sections.first(where: { $0.name == "Outside Utilities" }) {
+            var oldHigh = json.itemsHigh ?? []
+            for i in oldHigh.indices where oldHigh[i].q == "AMP rating" { oldHigh[i].options = ["60", "100", "125", "150", "200", "400", "Other"]; oldHigh[i].optionsReplace = nil }
+            var oldStd = json.items
+            for i in oldStd.indices where oldStd[i].q == "AMP Rating" { oldStd[i].options = ["Reviewed", "N/A", "Concerns"]; oldStd[i].optionsReplace = nil }
+            let h = ChecklistCatalog.replacingOptions(ChecklistCatalog.syncingDec2(oldHigh, json: json.itemsHigh ?? []), json: json.itemsHigh ?? [])
+            let st = ChecklistCatalog.replacingOptions(oldStd, json: json.items)
+            check("saved Outside Utilities amp lists take the current list (High and Standard)",
+                  h.first { $0.q == "AMP rating" }?.options == amps && st.first { $0.q == "AMP Rating" }?.options == amps,
+                  "\(h.first { $0.q == "AMP rating" }?.options ?? []) / \(st.first { $0.q == "AMP Rating" }?.options ?? [])")
+        }
 
         // 1. The seeded (or upgraded) inspections: what each changed page shows and prints.
         func view(_ insp: Inspection, _ sec: String) -> (keyed: [KeyedItem], a: SectionAnswers) {

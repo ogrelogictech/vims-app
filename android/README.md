@@ -989,3 +989,9 @@ Gmail on Android sends any attachment over 25 MB as a Google Drive link. `androi
 
 - Client Dec 6 (later): every amp list (Outside Utilities "AMP rating" High Detail, Electrical "Amp load" both depths) ends with "Unable to determine amperage", the old "Not visible" reworded. `optionRenames` carries a saved Electrical "Not visible" (Standard) / "Listing not visible" (High) to it.
 - Tests: `Dec2AdjustmentsTest` pins data 1.29.3; `ampLoad_savedNotVisible_readsAsUnableToDetermine`. All 212 unit tests pass.
+
+## v0.42.4 (50): Outside Utilities amp list matches Electrical (shared v1.29.4)
+
+- Client Dec 7, after installing 0.42.3: Outside Utilities showed a different amp list from Electrical. Two causes: the Standard Outside Utilities "AMP Rating" was still Reviewed / N/A / Concerns, and an inspection saved before 0.42.3 kept its saved High Detail list ("Other", no "Unable to determine amperage"), because a saved copy only gains options when none were removed (`carry`).
+- Data: Standard "AMP Rating" now offers the amp list. New item flag `optionsReplace` on all four amp items: an inspection's saved copy takes the current list on load (`ChecklistEngine.carry`); saved answers are kept and print as saved; company-edited sections keep their own list.
+- Tests: `Dec2AdjustmentsTest` pins data 1.29.4; `ampLists_savedInspection_takeCurrentList` (High and Standard, answers kept, company copy unchanged). All 213 unit tests pass.

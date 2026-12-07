@@ -251,6 +251,10 @@ struct ItemDef: Codable, Hashable {
     /// "Federal Pacific ⚠" lost the inline ⚠): a saved answer holding an old option reads, prints and saves as the new one
     /// (`SectionAnswers.migratingOptionRenames`).
     var optionRenames: [String: String]? = nil
+    /// v1.29.4 `optionsReplace` (client Dec 7, the amp lists): an inspection's saved copy of the item (`Inspection.savedSections`)
+    /// takes the current option list, even when options were removed. Saved answers stay and print as saved. A company's
+    /// customized checklist keeps its own list.
+    var optionsReplace: Bool? = nil
 
     /// The trimmed `note`, nil when there is none.
     var noteText: String? {

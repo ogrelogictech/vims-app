@@ -285,6 +285,12 @@ data class ItemDef(
      * option is read as the new one ([ChecklistEngine.upgradeAnswers]); a saved copy's option list follows ([ChecklistEngine.carry]).
      */
     val optionRenames: Map<String, String>? = null,
+    /**
+     * Data v1.29.4 `itemTypes.optionsReplace` (client Dec 7, the amp lists): an inspection's saved copy of the item takes the current
+     * option list on load ([ChecklistEngine.carry]), even when options were removed. Saved answers stay and print as saved. A company's
+     * customized checklist keeps its own list.
+     */
+    val optionsReplace: Boolean? = null,
 ) {
     val isHeader: Boolean get() = header != null
     /** `warnOptions`: [option] gets the recall warning mark. */

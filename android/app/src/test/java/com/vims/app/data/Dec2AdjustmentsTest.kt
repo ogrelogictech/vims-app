@@ -44,7 +44,7 @@ class Dec2AdjustmentsTest {
         return up to ChecklistEngine.upgradeAnswers(up, saved)
     }
 
-    @Test fun data_version() = assertEquals("1.29.3", config.version)
+    @Test fun data_version() = assertEquals("1.29.4", config.version)
 
     /* ---------------------------------------------------------------- data */
 
@@ -307,6 +307,8 @@ class Dec2AdjustmentsTest {
         assertEquals(amps, opts(high("Outside Utilities"), "AMP rating"))
         assertEquals(amps, opts(cur("Electrical").items, "Amp load"))
         assertEquals(amps, opts(high("Electrical"), "Amp load"))
+        // Client Dec 7 (v1.29.4): the Standard Outside Utilities "AMP Rating" too (was Reviewed / N/A / Concerns).
+        assertEquals(amps, opts(cur("Outside Utilities").items, "AMP Rating"))
     }
 
     /** Client Dec 6 (v1.29.2): an Outside Utilities "AMP rating" of 400 saved by 0.42.x reads as "200+"; a saved "Other" is kept. */
@@ -337,6 +339,31 @@ class Dec2AdjustmentsTest {
         assertEquals(listOf(u), ans.getValue("Electrical").values[std])
         assertEquals(listOf(u), ans.getValue("Electrical").values[hd])
         assertTrue(u in ChecklistEngine.keyed(defs.getValue("Electrical").itemsHigh!!).first { (k, _) -> k == hd }.second.options.orEmpty())
+    }
+
+    /**
+     * Client Dec 7 (v1.29.4 `optionsReplace`): an inspection saved before 0.42.3 shows the same amp list as Electrical. Its saved
+     * Outside Utilities lists (High: "400" / "Other", Standard: Reviewed / N/A / Concerns) take the current list; answers are kept.
+     * A company-edited section keeps its own list.
+     */
+    @Test fun ampLists_savedInspection_takeCurrentList() {
+        val amps = listOf("60", "100", "125", "150", "200", "200+", "Unable to determine amperage")
+        val old = cur("Outside Utilities").let { s ->
+            s.copy(items = s.items.map { i -> if (i.q == "AMP Rating") i.copy(options = listOf("Reviewed", "N/A", "Concerns"), optionsReplace = null) else i },
+                itemsHigh = s.itemsHigh!!.map { i -> if (i.q == "AMP rating") i.copy(options = listOf("60", "100", "125", "150", "200", "400", "Other"), optionRenames = null, optionsReplace = null) else i })
+        }
+        val hk = ChecklistEngine.keyed(high("Outside Utilities")).first { (_, i) -> i.q == "AMP rating" }.first!!
+        val sk = ChecklistEngine.keyed(cur("Outside Utilities").items).first { (_, i) -> i.q == "AMP Rating" }.first!!
+        val a = SectionAnswers(values = mapOf(hk to listOf("Other"), sk to listOf("Reviewed")))
+        val (defs, ans) = load(mapOf("Outside Utilities" to old), mapOf("Outside Utilities" to a))
+        val d = defs.getValue("Outside Utilities")
+        assertEquals(amps, d.itemsHigh!!.single { it.q == "AMP rating" }.options)
+        assertEquals(amps, d.items.single { it.q == "AMP Rating" }.options)
+        assertEquals(listOf("Other"), ans.getValue("Outside Utilities").values[hk])
+        assertEquals(listOf("Reviewed"), ans.getValue("Outside Utilities").values[sk])
+        // A company-edited section keeps its own list (only the 400 → 200+ rename reaches it).
+        val (edited, _) = load(mapOf("Outside Utilities" to old), mapOf("Outside Utilities" to a), noMerge = setOf("Outside Utilities"))
+        assertEquals(listOf("60", "100", "125", "150", "200", "200+", "Other"), edited.getValue("Outside Utilities").itemsHigh!!.single { it.q == "AMP rating" }.options)
     }
 
     @Test fun panelBrand_companyEdited_renamesButKeepsItsList() {

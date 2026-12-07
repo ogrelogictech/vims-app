@@ -1286,3 +1286,9 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 
 - Client Dec 6 (later): every amp list ends with "Unable to determine amperage" (the old "Not visible", reworded), at both depths; the JSON's `optionRenames`
   carries a saved Electrical "Not visible" / "Listing not visible" to it. `-dec2Status` checks the lists: 40 PASS, `failures=0` on a throwaway iPhone 17 simulator.
+
+### iOS 0.42.4 (50) — Outside Utilities amp list matches Electrical (shared v1.29.4)
+
+- Client Dec 7: the Standard Outside Utilities "AMP Rating" offers the amp list; new item flag `optionsReplace` makes an inspection's saved list
+  (`Inspection.savedSections`, `ChecklistCatalog.replacingOptions`) take the current options; answers kept; company copies unchanged.
+  `-dec2Status` checks both: 41 PASS, `failures=0` on a throwaway iPhone 17 simulator; Standard Outside Utilities screenshot checked.

@@ -582,6 +582,10 @@ class ChecklistEngine(val config: ChecklistConfig, val edits: ChecklistEdits) {
                     val theirs = c.options
                     if (options && i.isChoice && c.type == i.type && mine != null && theirs != null && theirs.containsAll(mine) && theirs.size > mine.size)
                         i = i.copy(options = mergeCats(mine, theirs))
+                    // Data v1.29.4 `optionsReplace` (client Dec 7, amp lists): an inspection's saved copy takes the current list even
+                    // when options were removed ("Other" on Outside Utilities). Not for company-edited sections ([options] false).
+                    if (options && c.optionsReplace == true && i.isChoice && c.type == i.type && theirs != null && i.options != theirs)
+                        i = i.copy(options = theirs, optionsReplace = true)
                 }
                 if (i != i0) changed = true
                 i

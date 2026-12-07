@@ -1,6 +1,6 @@
 {
  "_about": "VIMS shared checklist + configuration data. Single source of truth for the native iOS (SwiftUI) and Android (Kotlin/Compose) apps. Extracted from the client-approved prototype (index.html, approved Sep 15, 2026). Edit here, not in app code.",
- "version": "1.29.3",
+ "version": "1.29.4",
  "generated": "2026-11-04",
  "depths": [
   {
@@ -39,7 +39,8 @@
   "typeChangedFrom": "Optional: the item's previous type. A company edit saved earlier still holds this item with the old type; apps switch that copy to the current type and placeholder (matched by label, or by renamedFrom) so the edit doesn't keep the old input. Answers stay: an old typed date is shown and printed as typed until a date is picked; an old non-numeric value in a num item shows the usual inline error until corrected. Team QA Nov 2.",
   "note": "Optional on any input item: a short help line shown under the question, above the input (small, muted), and printed under that item's answer on the report. Client Dec 2: moisture readings carry '14% or less is considered dry.'",
   "warnOptions": "Optional on a single/multi item: these options show a small red warning triangle (electrical-hazard style, drawn in code, no image asset) at the right-hand side of their option button, and the report prints the same mark after the answer. Client Dec 2: panel brands with a permanent recall.",
-  "optionRenames": "Optional on a single/multi item: {old option text: new option text}. A saved answer holding an old option is read as the new one (shown selected, printed with the new text, and written back in the new form on the next save). Client Dec 2: 'Zinsco' became 'Zinsco/GTE'; the Standard list's 'Zinsco ⚠' / 'Federal Pacific ⚠' lost the inline ⚠ (now drawn from warnOptions)."
+  "optionRenames": "Optional on a single/multi item: {old option text: new option text}. A saved answer holding an old option is read as the new one (shown selected, printed with the new text, and written back in the new form on the next save). Client Dec 2: 'Zinsco' became 'Zinsco/GTE'; the Standard list's 'Zinsco ⚠' / 'Federal Pacific ⚠' lost the inline ⚠ (now drawn from warnOptions).",
+  "optionsReplace": "Optional on a single/multi item (v1.29.4, client Dec 7): an inspection's saved copy of the item takes the current option list on load, even when options were removed (normally a saved copy only gains options). A saved answer no longer in the list is kept and printed as saved. A company's customized checklist keeps its own list."
  },
  "overallCondition": [
   "Satisfactory",
@@ -3476,10 +3477,15 @@
      "q": "AMP Rating",
      "type": "single",
      "options": [
-      "Reviewed",
-      "N/A",
-      "Concerns"
-     ]
+      "60",
+      "100",
+      "125",
+      "150",
+      "200",
+      "200+",
+      "Unable to determine amperage"
+     ],
+     "optionsReplace": true
     },
     {
      "q": "Solar Panel Breakers",
@@ -3895,7 +3901,8 @@
      ],
      "optionRenames": {
       "400": "200+"
-     }
+     },
+     "optionsReplace": true
     },
     {
      "q": "Solar panel breakers",
@@ -23727,7 +23734,8 @@
      ],
      "optionRenames": {
       "Not visible": "Unable to determine amperage"
-     }
+     },
+     "optionsReplace": true
     },
     {
      "q": "Panel brand",
@@ -24016,7 +24024,8 @@
      ],
      "optionRenames": {
       "Listing not visible": "Unable to determine amperage"
-     }
+     },
+     "optionsReplace": true
     },
     {
      "q": "Brand of panel",
@@ -33987,5 +33996,5 @@
   "_surchargeAbout": "Client Nov 13: the surcharge fills its own agreement line and is included in Total Amount Due. It is not part of Bundled Services. A company's edited agreement without the line is skipped silently."
  },
  "_nov30About": "Client Nov 30, 2026 (tandem High Detail inspection with another company), 27 refinements. Data: Cinder Block on Landscaping Wall / Retaining Wall and Exterior Walls Foundation type; Driveway type loses 'Sections missing'; Driveway 'Cracked / Buckling' (single Yes/No) becomes 'Condition' (multi: Like New, Some Age, Small Cracks, Large Cracks, Sections Missing, Displacement; replaces 'Cracked / Buckling', old Yes/No answers have no equivalent and are not carried); Walk Ways 'Condition' becomes multi with the same six options (an old single answer that is still an option carries over as a one-item list), its 'Sections Missing' and 'Any Displacement' items removed; the per-page 'Overall condition' ITEM removed from High Detail on every section except Outside Utilities and Cooling System (the section-level Overall condition stays everywhere); Roof remaining life + '16 to 20 Years', '21+ Years'; Doorbell loses 'Functional'; Outside Utilities + 'Service line' (multi) after Electric service, AMP + '125', + 'Rain water collection system' before the tank count; Garage + 'Manual operation' (multi) after Opener operational, Wiring type loses 'Romex'; Attic + 'Roof vents open' after Is there air flow; Bathroom Location loses Du-plex 1/2; Bedroom 'Du-plex' item removed; every room page with a sub floor uses the Laundry Room block (header 'Sub Floor', 'Sub floor' multi Hollow/Solid/Concrete/Ply Wood, 'Possible multiple layers' Yes/No; an old single 'Sub Floor' answer carries into 'Sub floor' as a one-item list, or into 'Possible multiple layers' = Yes when it was that option; Foundation / Crawl Space unchanged); Laundry Room + 'Sink' item above Faucet functional; Sewer outflow pipe + 'Not visible'; header 'Leak Detection' renamed 'Leak Detection System'; Radon measured level 2 decimals; Indoor Air Quality readings 3 decimals (airReading 'decimals'); wizard step 1 + optional 'Date of walk through' (date) before Time of walk through: blank = the inspection date. App-only (no data): after saving a photo the camera opens again for the next one; the Summary must follow a finding's current category (a finding moved from Category 2 to 1 must not stay listed under 2). v1.28.1: the same Radon (2 decimals) and Indoor Air Quality (3 decimals) limits at Standard depth too. v1.28.2 (client Dec 1): Detached Garage gets the same Garage changes (Manual operation after Opener operational; Romex removed from Wiring type). Old Walk Ways answers are not mapped (client: not needed). One finding per photo or item, as built (client confirmed).",
- "_dec2About": "Client Dec 2, 2026 (after reviewing 0.41.x), 6 adjustments. Roof: 'Build Restrictions' (High) / 'Build restrictions' (Standard) added to the if-not-walked reason; High Detail moves Roof Install Workmanship, Roof Age and Remaining life estimate up to right after No. Layers (before the Parapet header), Standard moves Roof Install Workmanship and Roof Age to right after Roof Material. Moisture readings (Bathroom Wall near Sink / behind Toilet / around Shower; Kitchen, Laundry Room and Family Room Kitchenette 'Moisture reading around sink (%)') get note '14% or less is considered dry.' (new item key `note`, shown in the app and on the report). Attic (High): the Roof Sheathing header now holds 'Sheathing type' (multi: Ply-Wood, OSB, RBS, ZIP); a new header 'Roof Sheathing Condition' follows with 'Roof sheathing condition' (the old 'Roof sheathing' item and options; renamedFrom 'Roof sheathing', so saved answers move there). Electrical panel brand: 'Zinsco' renamed 'Zinsco/GTE' (optionRenames carries saved answers), 'Stab-Lok' added after Federal Pacific (both depths), 'Challenger' added to the Standard list; warnOptions marks Square D, Challenger, Zinsco/GTE, Federal Pacific, Stab-Lok and Pushmatic with a red warning triangle (client: permanent recall). Carry-over: in High Detail, Roof Install Workmanship, Roof Age and Remaining life estimate used to sit under the 'Parapet' sub-header and now come before it (no sub-header), so apps that key answers by sub-header + question must move these three saved answers to their new keys (never overwriting a newer answer). Likewise the Attic 'Roof sheathing' answer moves from the 'Roof Sheathing' sub-header to 'Roof Sheathing Condition' › 'Roof sheathing condition', and never onto 'Sheathing type'. v1.29.1 (client Dec 4): the roof reason is 'Builder Restrictions' (High) / 'Builder restrictions' (Standard), not 'Build …'; optionRenames carries answers saved by 0.42.0. v1.29.2 (client Dec 6): the same amp options everywhere: 60, 100, 125, 150, 200, 200+ on Outside Utilities 'AMP rating' (High Detail) and Electrical 'Amp load' (both depths). Outside Utilities loses '400' (optionRenames carries a saved '400' as '200+') and 'Other'; Electrical gains '125' and loses 'Not visible' / 'Listing not visible'. A saved 'Other' or 'Not visible' is kept and still printed on the report; it just shows no option selected. The Standard Outside Utilities 'AMP Rating' (Reviewed / N/A / Concerns) is a condition item and is unchanged. v1.29.3 (client Dec 6, later): every amp list ends with 'Unable to determine amperage' (the old 'Not visible', reworded), at both depths; optionRenames carries a saved Electrical 'Not visible' (Standard) / 'Listing not visible' (High) to it."
+ "_dec2About": "Client Dec 2, 2026 (after reviewing 0.41.x), 6 adjustments. Roof: 'Build Restrictions' (High) / 'Build restrictions' (Standard) added to the if-not-walked reason; High Detail moves Roof Install Workmanship, Roof Age and Remaining life estimate up to right after No. Layers (before the Parapet header), Standard moves Roof Install Workmanship and Roof Age to right after Roof Material. Moisture readings (Bathroom Wall near Sink / behind Toilet / around Shower; Kitchen, Laundry Room and Family Room Kitchenette 'Moisture reading around sink (%)') get note '14% or less is considered dry.' (new item key `note`, shown in the app and on the report). Attic (High): the Roof Sheathing header now holds 'Sheathing type' (multi: Ply-Wood, OSB, RBS, ZIP); a new header 'Roof Sheathing Condition' follows with 'Roof sheathing condition' (the old 'Roof sheathing' item and options; renamedFrom 'Roof sheathing', so saved answers move there). Electrical panel brand: 'Zinsco' renamed 'Zinsco/GTE' (optionRenames carries saved answers), 'Stab-Lok' added after Federal Pacific (both depths), 'Challenger' added to the Standard list; warnOptions marks Square D, Challenger, Zinsco/GTE, Federal Pacific, Stab-Lok and Pushmatic with a red warning triangle (client: permanent recall). Carry-over: in High Detail, Roof Install Workmanship, Roof Age and Remaining life estimate used to sit under the 'Parapet' sub-header and now come before it (no sub-header), so apps that key answers by sub-header + question must move these three saved answers to their new keys (never overwriting a newer answer). Likewise the Attic 'Roof sheathing' answer moves from the 'Roof Sheathing' sub-header to 'Roof Sheathing Condition' › 'Roof sheathing condition', and never onto 'Sheathing type'. v1.29.1 (client Dec 4): the roof reason is 'Builder Restrictions' (High) / 'Builder restrictions' (Standard), not 'Build …'; optionRenames carries answers saved by 0.42.0. v1.29.2 (client Dec 6): the same amp options everywhere: 60, 100, 125, 150, 200, 200+ on Outside Utilities 'AMP rating' (High Detail) and Electrical 'Amp load' (both depths). Outside Utilities loses '400' (optionRenames carries a saved '400' as '200+') and 'Other'; Electrical gains '125' and loses 'Not visible' / 'Listing not visible'. A saved 'Other' or 'Not visible' is kept and still printed on the report; it just shows no option selected. The Standard Outside Utilities 'AMP Rating' (Reviewed / N/A / Concerns) is a condition item and is unchanged. v1.29.3 (client Dec 6, later): every amp list ends with 'Unable to determine amperage' (the old 'Not visible', reworded), at both depths; optionRenames carries a saved Electrical 'Not visible' (Standard) / 'Listing not visible' (High) to it. v1.29.4 (client Dec 7, after installing 0.42.3): Outside Utilities must match Electrical at both depths. The Standard Outside Utilities 'AMP Rating' (was Reviewed / N/A / Concerns) now offers the amp list too, and all four amp items carry optionsReplace, so inspections saved before (whose saved Outside Utilities list still had 'Other' and lacked 'Unable to determine amperage') show the same list as Electrical. Saved answers are kept and printed as saved."
 }
