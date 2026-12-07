@@ -31,6 +31,7 @@ import java.util.Random
  * photos spread over its completed sections, generates the report and logs the size (tag VIMS-Bench):
  *   adb shell am broadcast -n com.vims.app/com.vims.app.debug.ReportBenchReceiver --ei n 200 [--ei px 4032] [--es depth high] [--es inspType Texas]
  *     [--ei dpi 200 --ei q 80 --ei coverDpi 220 --ei coverQ 85]   (photo resolution / JPEG quality; defaults = ReportPhotoQuality())
+ *     [--ez full true|false]   (full-quality photos, data v1.30 reportDelivery.photos; default = the shared data)
  * The PDF is copied to Android/data/com.vims.app/files/bench/ for `adb pull`. Nothing is added to the inspection list: the
  * bundle only lives in memory; its files are under the signed-in user's inspections/bench/ folder.
  */
@@ -44,14 +45,17 @@ class ReportBenchReceiver : BroadcastReceiver() {
         val d = com.vims.app.report.ReportPhotoQuality()
         val quality = com.vims.app.report.ReportPhotoQuality(intent.getIntExtra("dpi", d.dpi), intent.getIntExtra("q", d.jpegQuality),
             intent.getIntExtra("coverDpi", d.coverDpi), intent.getIntExtra("coverQ", d.coverJpegQuality))
+        // --ez full true|false: full-quality photos (data v1.30 reportDelivery.photos); missing = what the shared data says.
+        val fullArg = if (intent.hasExtra("full")) intent.getBooleanExtra("full", false) else null
         scope.launch {
-            try { run(app, n, px, depth, inspType, quality) } catch (e: Throwable) { Log.e(TAG, "bench failed", e) }
+            try { run(app, n, px, depth, inspType, quality, fullArg) } catch (e: Throwable) { Log.e(TAG, "bench failed", e) }
         }
     }
 
-    private suspend fun run(app: VimsApplication, n: Int, px: Int, depth: String, inspType: String?, quality: com.vims.app.report.ReportPhotoQuality) {
+    private suspend fun run(app: VimsApplication, n: Int, px: Int, depth: String, inspType: String?, q0: com.vims.app.report.ReportPhotoQuality, fullArg: Boolean?) {
         app.ready.first { it }
         val c = app.container
+        val quality = q0.copy(full = fullArg ?: c.config.reportDelivery.fullQualityPhotos)
         val repo = c.repo
         if (repo.session.value == null) {
             val r = c.auth.signIn(DemoSeed.DEMO_EMAIL, DemoSeed.DEMO_PASSWORD)

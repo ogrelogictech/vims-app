@@ -20,6 +20,12 @@ data class ReportPhotoQuality(
     /** The one cover photo gets a little more. */
     val coverDpi: Int = 220,
     val coverJpegQuality: Int = 85,
+    /**
+     * Client Dec 7 (data v1.30 `reportDelivery.photos` = "full"): photos go in as they did before 0.41.2, decoded to at
+     * least [ReportPhotos.bitmapFor]'s `fullMaxPx` on the long side and stored losslessly by Skia. The fields above are
+     * then unused. Large reports are sent as a Gmail Drive link instead of an attachment.
+     */
+    val full: Boolean = false,
 )
 
 /**
@@ -50,7 +56,8 @@ internal class ReportPhotos(cacheDir: File, private val quality: ReportPhotoQual
      * What to draw (with `drawBitmap(bmp, null, box, …)`) for the photo [file] in a box of [boxWIn]×[boxHIn] inches:
      * a placeholder bitmap, or in [direct] mode the scaled photo. Null when the photo can't be read. The caller recycles it.
      */
-    fun bitmapFor(file: File, boxWIn: Float, boxHIn: Float, cover: Boolean = false): Bitmap? {
+    fun bitmapFor(file: File, boxWIn: Float, boxHIn: Float, cover: Boolean = false, fullMaxPx: Int = 900): Bitmap? {
+        if (quality.full) return original(file, boxWIn / boxHIn, if (cover) 1400 else fullMaxPx)
         val dpi = if (cover) quality.coverDpi else quality.dpi
         if (direct) return scaled(file, boxWIn, boxHIn, dpi)
         val q = if (cover) quality.coverJpegQuality else quality.jpegQuality
@@ -88,6 +95,23 @@ internal class ReportPhotos(cacheDir: File, private val quality: ReportPhotoQual
         Canvas(out).drawBitmap(src, r, Rect(0, 0, tw, th), Paint(Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG))
         src.recycle()
         return out
+    }
+
+    /**
+     * Full quality (as before 0.41.2): decoded with the largest power-of-two subsample that keeps the long side at or above
+     * [maxPx], then center-cropped to the box's aspect [boxAspect] (width / height) without rescaling.
+     */
+    private fun original(file: File, boxAspect: Float, maxPx: Int): Bitmap? {
+        if (!file.exists()) return null
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, o)
+        if (o.outWidth <= 0 || o.outHeight <= 0) return null
+        var s = 1
+        while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= maxPx) s *= 2
+        val src = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = s }) ?: return null
+        val c = PhotoScale.crop(src.width, src.height, boxAspect)
+        if (c[0] == 0 && c[1] == 0 && c[2] == src.width && c[3] == src.height) return src
+        return Bitmap.createBitmap(src, c[0], c[1], c[2].coerceAtLeast(1), c[3].coerceAtLeast(1)).also { if (it !== src) src.recycle() }
     }
 
     fun close() { dir.deleteRecursively() }

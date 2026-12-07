@@ -105,6 +105,8 @@ struct ReportData {
     var findings: [Finding]
     var categories: [FindingCategoryDef]
     var reviewURL: String
+    /// Data v1.30 `reportDelivery.photos` = "full" (client Dec 7): photos as before 0.41.2, not the 0.41.2 JPEGs.
+    var fullQualityPhotos = false
     /// Section key → display title (data v1.8 `title`: "Septic" → "Septic System") for finding lines.
     var sectionTitles: [String: String] = [:]
 
@@ -293,6 +295,7 @@ struct ReportData {
             categories: cfg.findings.categories,
             reviewURL: company.reviewURL
         )
+        data.fullQualityPhotos = cfg.fullQualityReportPhotos
 
         data.notesLists = cat.sortedForReport(insp.leafSections.filter { cat.isNotes($0) }).compactMap { name in
             let lines = cat.notesLines(name, insp.answers[name])
@@ -430,11 +433,20 @@ final class ReportPhotoCache {
         return value
     }
 
+    /// Client Dec 7 (data v1.30 `reportDelivery.photos` = "full"): the photo is decoded to `fullMaxPixel` on its long side
+    /// (900 photo pages, 700 form pictures, 1,800 cover: the pre-0.41.2 sizes), cropped to the box and drawn as a bitmap,
+    /// so the PDF stores it losslessly as before 0.41.2. Large reports then go out as a mail link instead of an attachment.
+    let full: Bool
+
+    init(full: Bool = false) { self.full = full }
+
     private var made: [String: UIImage] = [:]
 
     /// `url` aspect-filled into a box of `size` points, as a JPEG-backed image of the visible crop (draw it in the box).
-    func image(_ url: URL, fill size: CGSize, ppi: CGFloat = ReportPhotoCache.ppi, quality: CGFloat = ReportPhotoCache.quality) -> UIImage? {
+    func image(_ url: URL, fill size: CGSize, ppi: CGFloat = ReportPhotoCache.ppi, quality: CGFloat = ReportPhotoCache.quality,
+               fullMaxPixel: CGFloat = 900) -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
+        if full { return original(url, fill: size, maxPixel: fullMaxPixel) }
         let want = CGSize(width: size.width * ppi / 72, height: size.height * ppi / 72)
         let key = "\(url.path)#\(Int(want.width))x\(Int(want.height))q\(Int(quality * 100))"
         if let hit = made[key] { return hit }
@@ -481,6 +493,25 @@ final class ReportPhotoCache {
         made[key] = img
         return img
     }
+
+    fileprivate func madeImage(_ key: String) -> UIImage? { made[key] }
+    fileprivate func remember(_ img: UIImage, _ key: String) { made[key] = img }
+}
+
+extension ReportPhotoCache {
+    /// Full quality: downsampled to `maxPixel` (never upscaled), then the centered part with the box's aspect, not rescaled.
+    private func original(_ url: URL, fill size: CGSize, maxPixel: CGFloat) -> UIImage? {
+        let key = "\(url.path)#full\(Int(maxPixel))#\(Int(size.width * 100))x\(Int(size.height * 100))"
+        if let hit = madeImage(key) { return hit }
+        guard let img = ImageTools.downsample(url, maxPixel: maxPixel), let cg = img.cgImage else { return nil }
+        let w = CGFloat(cg.width), h = CGFloat(cg.height), aspect = size.width / size.height
+        let crop: CGRect = w / h > aspect
+            ? CGRect(x: ((w - h * aspect) / 2).rounded(.down), y: 0, width: max(1, (h * aspect).rounded()), height: h)
+            : CGRect(x: 0, y: ((h - w / aspect) / 2).rounded(.down), width: w, height: max(1, (w / aspect).rounded()))
+        let out = cg.cropping(to: crop).map { UIImage(cgImage: $0) } ?? img
+        remember(out, key)
+        return out
+    }
 }
 
 enum ReportRenderer {
@@ -496,7 +527,7 @@ enum ReportRenderer {
         fmt.documentInfo = meta
         var pages = 0
         var formPages: [String: Int] = [:]
-        let photoCache = ReportPhotoCache()
+        let photoCache = ReportPhotoCache(full: data.fullQualityPhotos)
         func draw(total: Int, formTotals: [String: Int] = [:]) -> Data {
             // A fresh renderer per pass: a UIGraphicsPDFRenderer produced empty data when reused.
             let renderer = UIGraphicsPDFRenderer(bounds: CGRect(origin: .zero, size: pageSize), format: fmt)
@@ -896,7 +927,8 @@ enum ReportRenderer {
             var pb = rect(L.photoBox.rect)
             if pb.maxY > footY - 5 { pb.size.height = max(footY - 5 - pb.minY, pb.height * 0.6) }
             if let url = d.coverPhoto,
-               let photo = photoCache.image(url, fill: pb.size, ppi: ReportPhotoCache.coverPPI, quality: ReportPhotoCache.coverQuality) {
+               let photo = photoCache.image(url, fill: pb.size, ppi: ReportPhotoCache.coverPPI, quality: ReportPhotoCache.coverQuality,
+                                            fullMaxPixel: 1800) {
                 fill(pb, .white)
                 photo.draw(in: pb)
             } else {

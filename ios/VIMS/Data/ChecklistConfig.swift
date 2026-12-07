@@ -32,6 +32,14 @@ struct ChecklistConfig: Decodable {
     let features: FeaturesDef?
     /// v1.15 (client Oct 30): how the inspection agreement is filled in from the inspection + its Email button.
     let agreementPrefill: AgreementPrefillDef?
+    /// v1.30 (client Dec 7): report photo quality and the notice under the report email's signature.
+    let reportDelivery: ReportDeliveryDef?
+
+    /// Data v1.30 `reportDelivery.photos` == "full": report photos go in as before 0.41.2 (lossless; large reports are
+    /// sent as a link by the mail app). Missing / anything else = the 0.41.2 JPEG photos.
+    var fullQualityReportPhotos: Bool { reportDelivery?.photos == "full" }
+    /// Data v1.30 `reportDelivery.emailNotice`: printed after the report email's signature ("" = none).
+    var reportEmailNotice: String { reportDelivery?.emailNotice?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
 
     /// Data v1.10 `features.sync` (false / absent in Phase 1).
     var syncEnabled: Bool { features?.sync ?? false }
@@ -50,7 +58,7 @@ struct ChecklistConfig: Decodable {
     private enum CodingKeys: String, CodingKey {
         case version, depths, depthRules, overallCondition, overallConditionDefault, sectionGroups, sections,
              checklistBuilder, wizard, findings, covers, subscription, support, sample, formLabels, reportLayouts,
-             states, stateRules, formReports, features, agreementPrefill
+             states, stateRules, formReports, features, agreementPrefill, reportDelivery
     }
 
     /// `stateRules[code]`, or nil when the state has no special rules (or no state is set).
@@ -66,6 +74,9 @@ struct ChecklistConfig: Decodable {
 }
 
 /// `features` (v1.10).
+/// v1.30 `reportDelivery` (client Dec 7, 2026).
+struct ReportDeliveryDef: Decodable { let photos: String?; let emailNotice: String? }
+
 struct FeaturesDef: Decodable { let sync: Bool?; let reportCopy: Bool?; let companyJoin: Bool?; let planEditing: Bool? }
 
 /// `states[]` entry (v1.3).

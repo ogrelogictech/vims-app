@@ -237,7 +237,8 @@ final class AppStore {
     /// Email draft for a finished report: To client + agent, CC the inspector. No Bcc (client Oct 30): the master-admin
     /// report-quality copy is sent separately by the VIMS server, so it never shows in the inspector's email.
     func reportMailDraft(_ insp: Inspection, pdf: URL) -> ReportMailDraft {
-        ReportMailDraft.make(insp, company: company, platform: platform, pdf: pdf, ccInspector: reportCcEmail)
+        ReportMailDraft.make(insp, company: company, platform: platform, pdf: pdf, ccInspector: reportCcEmail,
+                             notice: config.reportEmailNotice)
     }
 
     /// Per-owner file folders (Documents/vims/…).

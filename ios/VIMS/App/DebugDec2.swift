@@ -292,6 +292,18 @@ extension DebugLaunch {
               (ce?.options ?? []).joined(separator: ", "))
         check("copy Bathroom: notes picked up", copies.items("Bathroom", depth: .high).items.filter { $0.noteText == dec2Note }.count == 3)
 
+        // Dec 7 (data v1.30 `reportDelivery`): full-quality report photos again + notice under the report email's signature.
+        let dec7Notice = "This inspection report is for the home buyers and their real estate agent only. It should not be distributed beyond those parties without written consent."
+        check("Dec 7: reportDelivery.photos = full", cfg.fullQualityReportPhotos)
+        if let any = store.inspections.first {
+            check("Dec 7: report data uses full-quality photos", store.reportData(any.id)?.fullQualityPhotos == true)
+            let mail = store.reportMailDraft(any, pdf: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("dec7.pdf"))
+            print("DEC2TEST dec7 mail body: \(mail.body.replacingOccurrences(of: "\n", with: " ⏎ "))")
+            check("Dec 7: report email ends with the notice, after the signature", mail.body.hasSuffix("\n\n" + dec7Notice)
+                  && mail.body.contains("\(store.company.name)") && !mail.body.hasPrefix(dec7Notice))
+        }
+        check("Dec 7: notice text from the data", cfg.reportEmailNotice == dec7Notice, cfg.reportEmailNotice)
+
         // 5. The generated PDF's text.
         guard let hi = store.inspections.first(where: { $0.clientName == dec2High }) else { print("DEC2TEST done failures=\(failures)"); return }
         Task { @MainActor in

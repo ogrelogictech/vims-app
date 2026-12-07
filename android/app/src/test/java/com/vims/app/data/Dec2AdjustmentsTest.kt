@@ -44,7 +44,7 @@ class Dec2AdjustmentsTest {
         return up to ChecklistEngine.upgradeAnswers(up, saved)
     }
 
-    @Test fun data_version() = assertEquals("1.29.4", config.version)
+    @Test fun data_version() = assertTrue(config.version >= "1.29.4")
 
     /* ---------------------------------------------------------------- data */
 

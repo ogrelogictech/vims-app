@@ -78,7 +78,9 @@ extension DebugLaunch {
         store.update(id, markDirty: false) { insp in
             for (s, cats) in insp.photos where cats.values.contains(where: { !$0.isEmpty }) { insp.status[s] = .done }
         }
-        guard let insp = store.inspection(id), let data = store.reportData(id) else { return }
+        guard let insp = store.inspection(id), var data = store.reportData(id) else { return }
+        // -pdfCompressed: measure the 0.41.2 JPEG photos even when the data says "full" (v1.30 reportDelivery.photos).
+        if CommandLine.arguments.contains("-pdfCompressed") { data.fullQualityPhotos = false }
         let refs = insp.photos.values.flatMap { $0.values.flatMap { $0 } }
         let stored = refs.reduce(0) { sum, r in
             sum + ((try? FileManager.default.attributesOfItem(atPath: store.files.url(for: r.file).path)[.size] as? Int) ?? 0)
@@ -89,6 +91,7 @@ extension DebugLaunch {
         let bytes = r.pdf.count
         let mb = Double(bytes) / 1_048_576
         print("PDFSIZE app=\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] ?? "?") (\(Bundle.main.infoDictionary?["CFBundleVersion"] ?? "?")) type=\(type) depth=\(insp.depth.rawValue)")
+        print("PDFSIZE fullQualityPhotos=\(data.fullQualityPhotos)")
         print("PDFSIZE settings grid ppi=\(ReportPhotoCache.ppi) q=\(ReportPhotoCache.quality) cover ppi=\(ReportPhotoCache.coverPPI) q=\(ReportPhotoCache.coverQuality)")
         print("PDFSIZE photos=\(refs.count) storedPhotos=\(stored) bytes (avg \(refs.isEmpty ? 0 : stored / refs.count / 1024) KB)")
         print("PDFSIZE pdf bytes=\(bytes) MB=\(String(format: "%.2f", mb)) pages=\(r.pageCount) perPhotoKB=\(refs.isEmpty ? 0 : bytes / refs.count / 1024) render=\(String(format: "%.2f", secs))s")

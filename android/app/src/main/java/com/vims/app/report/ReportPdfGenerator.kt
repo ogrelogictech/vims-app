@@ -46,8 +46,11 @@ data class ReportOutput(val file: File, val pages: Int)
  */
 class ReportPdfGenerator(
     private val context: Context, private val config: ChecklistConfig, private val repo: VimsRepository,
-    /** Client Dec 1: photo copies in the PDF are JPEGs at print resolution so a 200-photo report emails under 25 MB. */
-    private val photoQuality: ReportPhotoQuality = ReportPhotoQuality(),
+    /**
+     * Client Dec 1: photo copies in the PDF are JPEGs at print resolution so a 200-photo report emails under 25 MB.
+     * Client Dec 7 (data v1.30 `reportDelivery.photos` = "full"): back to full-quality photos, sent as a Drive link.
+     */
+    private val photoQuality: ReportPhotoQuality = ReportPhotoQuality(full = config.reportDelivery.fullQualityPhotos),
 ) {
 
     private companion object {
@@ -261,6 +264,13 @@ class ReportPdfGenerator(
         val ph = ReportPhotos(context.cacheDir, photoQuality)
         photos = ph
         try {
+            if (photoQuality.full) {
+                // Full quality (client Dec 7): the photos are drawn straight into the PDF, as before 0.41.2.
+                renderAll()
+                FileOutputStream(out).use { doc.writeTo(it) }
+                doc.close()
+                return ReportOutput(out, pageNo)
+            }
             renderAll()
             // Skia's PDF has a placeholder in each photo box; the JPEGs go in while copying it to the report file.
             val raw = File(context.cacheDir, "report-photos/raw-${System.nanoTime()}.pdf")
@@ -291,8 +301,8 @@ class ReportPdfGenerator(
     }
 
     /** Draws a report photo center-cropped into [r] (canvas units, 100 per inch). False when the photo can't be read. */
-    private fun drawPhoto(p: Photo, r: RectF, cover: Boolean = false): Boolean {
-        val bmp = photos.bitmapFor(repo.photoFile(p), r.width() / 100f, r.height() / 100f, cover) ?: return false
+    private fun drawPhoto(p: Photo, r: RectF, cover: Boolean = false, fullMaxPx: Int = 900): Boolean {
+        val bmp = photos.bitmapFor(repo.photoFile(p), r.width() / 100f, r.height() / 100f, cover, fullMaxPx) ?: return false
         cv.drawBitmap(bmp, null, r, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         bmp.recycle()
         return true
@@ -1136,7 +1146,7 @@ class ReportPdfGenerator(
                     val card = RectF(x, y, x + colW, y + h)
                     cv.save(); cv.clipPath(Path().apply { addRoundRect(card, 8f, 8f, Path.Direction.CW) })
                     val ir = RectF(x, y, x + colW, y + imgH)
-                    if (!drawPhoto(p, ir)) cv.drawRect(ir, fill(LINE))
+                    if (!drawPhoto(p, ir, fullMaxPx = 700)) cv.drawRect(ir, fill(LINE))
                     cv.restore()
                     cv.drawRoundRect(card, 8f, 8f, stroke(LINE, 1f))
                     if (p.flag > 0) {

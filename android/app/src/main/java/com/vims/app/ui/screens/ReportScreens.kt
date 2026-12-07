@@ -300,12 +300,7 @@ fun reportTo(s: com.vims.app.data.WizardSelections): List<String> = listOfNotNul
 fun shareReport(ctx: Context, vm: AppViewModel, b: InspectionBundle, file: File) {
     val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", file)
     val s = b.inspection.selections
-    val review = vm.company.value.reviewUrl
-    val body = buildString {
-        append("Hi ${s.clientName.ifBlank { "there" }},\n\nAttached is your inspection report for ${s.fullAddress.ifBlank { s.street }}.")
-        if (review.isNotBlank()) append("\n\nIf you have a moment, we'd appreciate a review: $review")
-        append("\n\n${vm.company.value.inspectorName.ifBlank { vm.company.value.name }}\n${vm.company.value.name}")
-    }
+    val body = com.vims.app.report.ReportEmail.body(s, vm.company.value, vm.config.reportDelivery.emailNotice)
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(Intent.EXTRA_STREAM, uri)

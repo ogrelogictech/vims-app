@@ -209,7 +209,7 @@ extension ReportRenderer.Writer {
             let card = CGRect(x: x, y: yy, width: cw, height: ih + capH)
             fill(card, .white, radius: 6)
             let box = CGRect(x: x, y: yy, width: cw, height: ih)
-            if let img = photoCache.image(p.url, fill: box.size) {
+            if let img = photoCache.image(p.url, fill: box.size, fullMaxPixel: 700) {
                 cg.saveGState()
                 UIBezierPath(roundedRect: box, byRoundingCorners: [.topLeft, .topRight],
                              cornerRadii: CGSize(width: 6, height: 6)).addClip()

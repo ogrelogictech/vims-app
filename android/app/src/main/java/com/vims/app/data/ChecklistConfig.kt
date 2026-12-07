@@ -43,6 +43,8 @@ data class ChecklistConfig(
     val features: FeaturesDef = FeaturesDef(),
     /** Data v1.15 (client Oct 30): fill the inspection agreement from the inspection ([AgreementFill]) + its Email button. */
     val agreementPrefill: AgreementPrefillDef = AgreementPrefillDef(),
+    /** Data v1.30 (client Dec 7): report photo quality and the notice under the report email's signature. */
+    val reportDelivery: ReportDeliveryDef = ReportDeliveryDef(),
 ) {
     /** Parsed [stateRules] (tolerant: unknown keys inside a rule are ignored, malformed entries skipped). */
     private val rules: Map<String, StateRule> by lazy {
@@ -92,6 +94,16 @@ data class FeaturesDef(
     /** Data v1.18: false = master admin Plans & pricing is read-only; prices are set in Play Console and App Store Connect. */
     val planEditing: Boolean = false,
 )
+
+/**
+ * Data v1.30 `reportDelivery` (client Dec 7, 2026). [photos] "full" = report photos embedded as before 0.41.2 (lossless,
+ * large reports go out as a Gmail Drive link); anything else / missing = the 0.41.2 JPEG photos. [emailNotice] goes under
+ * the signature of every report email (empty = none).
+ */
+@Serializable
+data class ReportDeliveryDef(val photos: String = "compressed", val emailNotice: String = "") {
+    val fullQualityPhotos: Boolean get() = photos == "full"
+}
 
 /** `features` of the loaded shared data, for UI code without a view model (registered by [ChecklistLoader.load]). */
 object Features {

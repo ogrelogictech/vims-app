@@ -1292,3 +1292,12 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
 - Client Dec 7: the Standard Outside Utilities "AMP Rating" offers the amp list; new item flag `optionsReplace` makes an inspection's saved list
   (`Inspection.savedSections`, `ChecklistCatalog.replacingOptions`) take the current options; answers kept; company copies unchanged.
   `-dec2Status` checks both: 41 PASS, `failures=0` on a throwaway iPhone 17 simulator; Standard Outside Utilities screenshot checked.
+
+### iOS 0.42.5 (51) — full-quality report photos + report email notice (shared v1.30.0)
+
+- Client Dec 7: reports go out at full photo quality again (sent as a mail link when too big to attach). `reportDelivery.photos` = "full"
+  (`ChecklistConfig.fullQualityReportPhotos` → `ReportData.fullQualityPhotos` → `ReportPhotoCache(full:)`): each photo is downsampled to
+  900 px (photo pages) / 700 px (form pictures) / 1,800 px (cover) as before 0.41.2, cropped to its box and drawn as a bitmap. "compressed" or
+  missing = the 0.41.2 JPEG path, kept. `-pdfSizeTest 20` on a throwaway iPhone 17: full 27.95 MB (~1.4 MB a photo), `-pdfCompressed` 2.80 MB.
+- `reportDelivery.emailNotice` goes after the report email's signature (`ReportMailDraft.make(notice:)`, blank line before it).
+  `-dec2Status` adds four Dec 7 checks: 45 PASS, `failures=0`.

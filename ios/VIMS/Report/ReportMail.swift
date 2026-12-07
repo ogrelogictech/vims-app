@@ -25,8 +25,9 @@ struct ReportMailDraft: Equatable {
     }
 
     /// - Parameter ccInspector: the signed-in user's email when `support.ccInspector` is on (nil = no CC).
+    /// - Parameter notice: data v1.30 `reportDelivery.emailNotice` (client Dec 7), after the signature ("" = none).
     static func make(_ insp: Inspection, company: CompanyProfile, platform: PlatformSettings, pdf: URL,
-                     ccInspector: String? = nil) -> ReportMailDraft {
+                     ccInspector: String? = nil, notice: String = "") -> ReportMailDraft {
         let to = validEmails([insp.field("Client email")] + (insp.sendsReportToAgent ? [insp.field("Real estate agent email")] : []))
         let cc = validEmails([ccInspector ?? ""]).filter { me in !to.contains { $0.caseInsensitiveCompare(me) == .orderedSame } }
         let client = insp.clientName.split(separator: " ").first.map(String.init) ?? ""
@@ -38,6 +39,9 @@ struct ReportMailDraft: Equatable {
         if !company.reviewURL.isEmpty { body += "\nIf you have a moment, we'd appreciate a review: \(company.reviewURL)\n" }
         body += "\nThank you,\n\(company.inspectorName.isEmpty ? company.name : company.inspectorName)\n\(company.name)"
         if !company.phone.isEmpty { body += "\n\(Validator.displayPhone(company.phone))" }
+        // Client Dec 7: who the report is for, just above the link the mail app adds when the PDF is too big to attach.
+        let n = notice.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !n.isEmpty { body += "\n\n\(n)" }
         // TODO(backend): when a report is emailed, the VIMS server sends the report-quality copy to
         // `platform.activeReportBcc` itself (POST the inspection id + report to the server's report-mail endpoint).
         // Never added to this compose (client Oct 30); until the server send exists, no quality copy is sent.
