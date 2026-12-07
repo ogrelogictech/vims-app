@@ -7,13 +7,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Client Dec 7 (shared v1.30.0 `reportDelivery`): full-quality report photos again, and a notice under the report email's signature. */
+/** Client Dec 7 (shared v1.30.0 / v1.30.1 `reportDelivery`): full-quality report photos again, and a notice under the report email's signature. */
 class Dec7ReportDeliveryTest {
     private val config = TestData.config
-    private val notice = "This inspection report is for the home buyers and their real estate agent only. " +
+    private val notice = "This inspection report is for the home buyers and their real estate agent only (In NH the buyer only). " +
         "It should not be distributed beyond those parties without written consent."
 
-    @Test fun data_version() = assertEquals("1.30.0", config.version)
+    @Test fun data_version() = assertEquals("1.30.1", config.version)
 
     @Test fun reportPhotos_fullQuality() {
         assertEquals("full", config.reportDelivery.photos)

@@ -1301,3 +1301,4 @@ StoreKit 2 replaces the simulated Square subscription. No server: the App Store 
   missing = the 0.41.2 JPEG path, kept. `-pdfSizeTest 20` on a throwaway iPhone 17: full 27.95 MB (~1.4 MB a photo), `-pdfCompressed` 2.80 MB.
 - `reportDelivery.emailNotice` goes after the report email's signature (`ReportMailDraft.make(notice:)`, blank line before it).
   `-dec2Status` adds four Dec 7 checks: 45 PASS, `failures=0`.
+  Shared v1.30.1 (client Dec 7, later): notice reads "…real estate agent only (In NH the buyer only). It should not…" (data only).

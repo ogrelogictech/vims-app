@@ -1,6 +1,6 @@
 {
  "_about": "VIMS shared checklist + configuration data. Single source of truth for the native iOS (SwiftUI) and Android (Kotlin/Compose) apps. Extracted from the client-approved prototype (index.html, approved Sep 15, 2026). Edit here, not in app code.",
- "version": "1.30.0",
+ "version": "1.30.1",
  "generated": "2026-11-04",
  "depths": [
   {
@@ -34001,7 +34001,7 @@
   "_about": "Client Dec 7, 2026: how a finished report is sent. Reports go out at full photo quality; when the PDF is too big to attach, the phone's mail app sends it as a link instead (Gmail on Android saves it to the sender's Google Drive and inserts a Drive link, so the inspector controls who can open it; iOS Mail offers Mail Drop). The notice below goes under the signature of the report email, just above that link.",
   "photos": "full",
   "_photosAbout": "'full' (client Dec 7, 2026: 'Can we switch that back?'): report photos are embedded as they were before 0.41.2 (downscaled to 900 px on the long side for photo pages, 700 px on state/insurance form pictures, cover 1,800 px iOS / 1,400 px Android, stored losslessly), so a High Detail report with many photos goes past Gmail's 25 MB and is sent as a Drive link. 'compressed' = the 0.41.2 JPEG photos (200-photo report under 18 MB, attaches directly). Missing key = 'compressed'. Stored photos on the device are never changed either way.",
-  "emailNotice": "This inspection report is for the home buyers and their real estate agent only. It should not be distributed beyond those parties without written consent.",
-  "_emailNoticeAbout": "Client Dec 7, 2026: added after the signature of every report email (blank line before it), so it sits right above the Drive link the mail app adds. Empty or missing = no notice. Not added to the agreement email."
+  "emailNotice": "This inspection report is for the home buyers and their real estate agent only (In NH the buyer only). It should not be distributed beyond those parties without written consent.",
+  "_emailNoticeAbout": "Client Dec 7, 2026: added after the signature of every report email (blank line before it), so it sits right above the Drive link the mail app adds. Empty or missing = no notice. Not added to the agreement email. v1.30.1 (client Dec 7, later): wording adds '(In NH the buyer only)', the client's exact text, because in New Hampshire the agent can't be sent the report automatically (the inspection's send-to-agent box is off by default there). Same line for every state."
  }
 }
